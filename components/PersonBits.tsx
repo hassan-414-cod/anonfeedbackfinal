@@ -7,6 +7,7 @@ import { Check, Clock, EyeOff, Loader2, MessageCircle, UserPlus, X } from "lucid
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { displayName, handleOf, isAnonymous, profileHref, roleLine, type PersonLike } from "@/lib/helpers";
+import { MODULES } from "@/lib/features";
 import Avatar from "./Avatar";
 
 export type ConnectionStatus = "none" | "pending_sent" | "pending_received" | "connected" | "self";
@@ -26,8 +27,8 @@ export function PersonLink({
   const handle = handleOf(person);
   if (!handle) return null;
   const role = roleLine(person);
-  return (
-    <Link href={profileHref(handle)} className={`flex items-center gap-2.5 min-w-0 group ${className}`}>
+  const body = (
+    <>
       <Avatar handle={handle} size={size} />
       <div className="min-w-0 leading-tight">
         <div className="text-sm font-bold truncate group-hover:text-acid flex items-center gap-1.5">
@@ -38,6 +39,13 @@ export function PersonLink({
           <div className="text-xs text-fog truncate">{role || person?.field}</div>
         )}
       </div>
+    </>
+  );
+  // Public profiles are switched off for now (lib/features.ts): show the name without a link.
+  if (!MODULES.profiles) return <div className={`flex items-center gap-2.5 min-w-0 ${className}`}>{body}</div>;
+  return (
+    <Link href={profileHref(handle)} className={`flex items-center gap-2.5 min-w-0 group ${className}`}>
+      {body}
     </Link>
   );
 }
@@ -57,7 +65,7 @@ export function ConnectButton({
   const { user, openAuth, toast } = useAuth();
   const [status, setStatus] = useState<ConnectionStatus>(initial);
   const [busy, setBusy] = useState(false);
-  if (status === "self") return null;
+  if (status === "self" || !MODULES.network) return null; // Network is off for now (lib/features.ts)
 
   const set = (s: ConnectionStatus) => {
     setStatus(s);
@@ -143,6 +151,7 @@ export function MessageButton({
 }) {
   const { user, openAuth } = useAuth();
   const router = useRouter();
+  if (!MODULES.messages) return null; // Messages are off for now (lib/features.ts)
   return (
     <button
       onClick={() => {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Upload, Menu, X } from "lucide-react";
+import { Compass, LayoutDashboard, LogOut, Upload, Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import Avatar from "./Avatar";
 import { displayName } from "@/lib/helpers";
@@ -11,10 +11,15 @@ import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 
 /**
- * Only the live modules are linked (see lib/features.ts): account (sign up / log in) and
- * uploading a project. Explore, Network, Messages, Rooms, Profile etc. come back here
- * when they're switched on again; the full navbar is on the `ex-master-ui` branch.
+ * Only the live modules are linked (see lib/features.ts): account, upload, Explore and the
+ * My projects dashboard. Network, Messages, Rooms, Profile etc. come back here when they're
+ * switched on again; the full navbar is on the `ex-master-ui` branch.
  */
+const LINKS = [
+  { href: "/feed", label: "Explore", icon: Compass },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+];
+
 export default function Navbar() {
   const { user, userProfile, logout, openAuth, loading } = useAuth();
   const pathname = usePathname();
@@ -22,10 +27,28 @@ export default function Navbar() {
 
   useEffect(() => setOpen(false), [pathname]);
 
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+
   return (
     <header className="sticky top-0 z-50 bg-ink/80 backdrop-blur-xl border-b border-line">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <Logo />
+        <div className="flex items-center gap-6 min-w-0">
+          <Logo />
+          <nav className="hidden md:flex items-center gap-1" aria-label="Main">
+            {LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  isActive(l.href) ? "text-acid bg-acid/10" : "text-fog hover:text-paper hover:bg-panel-2"
+                }`}
+              >
+                <l.icon className="w-4 h-4" /> {l.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
@@ -66,7 +89,7 @@ export default function Navbar() {
           )}
 
           <button
-            className="sm:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
+            className="md:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
@@ -77,8 +100,17 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="sm:hidden border-t border-line bg-ink fade-up">
+        <div className="md:hidden border-t border-line bg-ink fade-up">
           <nav className="max-w-7xl mx-auto px-4 py-3 flex flex-col" aria-label="Mobile">
+            {LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`px-3 py-3 rounded-lg font-semibold ${isActive(l.href) ? "text-acid" : "text-paper"}`}
+              >
+                {l.label}
+              </Link>
+            ))}
             <Link href="/projects?tab=new" className="px-3 py-3 rounded-lg font-semibold text-acid">
               + Upload project
             </Link>
