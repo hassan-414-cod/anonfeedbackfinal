@@ -43,16 +43,14 @@ export default function AuthModal() {
           <X className="h-6 w-6" />
         </button>
         <div className="mb-6">
-          <div className="chip mb-3">
-            <span className="live-dot" /> identity {mode === "login" ? "check" : "generator"}
-          </div>
+          {mode === "signup" && <div className="chip mb-3">step 1 of 2</div>}
           <h2 className="text-2xl font-black tracking-tight">
-            {mode === "login" ? "Welcome back, ghost." : "Put on the mask."}
+            {mode === "login" ? "Welcome back." : "Join the community."}
           </h2>
           <p className="text-fog text-sm mt-1">
             {mode === "login"
               ? "Sign in to pick up where you left off."
-              : "Email is only for spam prevention. Everyone else only ever sees your random handle."}
+              : "Next you'll choose whether people see your name or a random handle. Your email is never shown."}
           </p>
         </div>
         <AuthForm mode={mode} onModeChange={setMode} onDone={closeAuth} />

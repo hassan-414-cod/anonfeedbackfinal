@@ -5,11 +5,12 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
 import Toaster from "@/components/Toaster";
+import SiteChrome from "@/components/SiteChrome";
 
 export const metadata: Metadata = {
-  title: "Anon-Feedback — honest feedback, zero names",
+  title: "Anon-Feedback: real feedback from real people",
   description:
-    "Upload your project, get brutally honest anonymous feedback, and join anonymous chat rooms. No clout. No names.",
+    "Share projects from any field, get honest feedback from real people instead of AI, connect, chat and sell your work. Use your name or stay anonymous.",
 };
 
 export const viewport: Viewport = {
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
           <AuthModal />
           <Toaster />
+          <SiteChrome />
         </AuthProvider>
       </body>
     </html>

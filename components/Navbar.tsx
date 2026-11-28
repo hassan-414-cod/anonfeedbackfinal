@@ -6,14 +6,15 @@ import { usePathname } from "next/navigation";
 import { LogOut, Upload, Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import Avatar from "./Avatar";
+import { displayName } from "@/lib/helpers";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 
 const LINKS = [
-  { href: "/feed", label: "Feed" },
-  { href: "/projects", label: "Dashboard" },
+  { href: "/feed", label: "Explore" },
+  { href: "/network", label: "Network" },
+  { href: "/messages", label: "Messages" },
   { href: "/rooms", label: "Rooms" },
-  { href: "/leaderboard", label: "Leaderboard" },
   { href: "/about", label: "How it works" },
 ];
 
@@ -51,7 +52,7 @@ export default function Navbar() {
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
           <Link href="/projects?tab=new" className="btn btn-acid hidden sm:inline-flex">
-            <Upload className="w-4 h-4" /> Upload
+            <Upload className="w-4 h-4" /> Share project
           </Link>
 
           {user ? (
@@ -65,12 +66,12 @@ export default function Navbar() {
                 aria-label="Your profile"
               >
                 <Avatar handle={userProfile?.anonymous_handle} size={32} />
-                <div className="hidden md:block leading-tight">
+                <div className="hidden md:block leading-tight max-w-36">
                   <div className="mono text-[9px] uppercase tracking-widest text-fog">
-                    You are
+                    {userProfile?.identity_mode === "named" ? "Profile" : "Anonymous"}
                   </div>
-                  <div className="text-sm font-bold">
-                    {userProfile?.anonymous_handle || "…"}
+                  <div className="text-sm font-bold truncate">
+                    {displayName(userProfile) || "…"}
                   </div>
                 </div>
               </Link>
@@ -125,7 +126,10 @@ export default function Navbar() {
               </Link>
             ))}
             <Link href="/projects?tab=new" className="px-3 py-3 rounded-lg font-semibold text-acid">
-              + Upload project
+              + Share a project
+            </Link>
+            <Link href="/leaderboard" className="px-3 py-3 rounded-lg font-semibold text-paper">
+              Leaderboard
             </Link>
             {user ? (
               <>

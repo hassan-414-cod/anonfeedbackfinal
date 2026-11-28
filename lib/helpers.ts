@@ -1,17 +1,76 @@
 import { formatDistanceToNow } from "date-fns";
 
-export const CATEGORIES = [
-  "Web App",
-  "Mobile App",
-  "AI Agent",
-  "Website",
-  "Software",
-  "Design",
-  "Code",
-  "Video",
-  "Business Idea",
+/**
+ * Fields a person works in, and the field a project belongs to. One list for both, so
+ * "people in Finance" and "Finance projects" always line up.
+ * NOTE: the backend's CATEGORIES enum (backend/src/constants.js) must match this list.
+ */
+export const FIELDS = [
+  "Technology & IT",
+  "Software Development",
+  "Data & AI",
+  "Design & Creative",
+  "Marketing & Sales",
+  "Finance & Accounting",
+  "Business & Startups",
+  "Logistics & Supply Chain",
+  "Engineering",
+  "Healthcare",
+  "Education",
+  "Real Estate",
+  "Legal",
+  "Media & Content",
+  "Research & Science",
   "Other",
 ];
+
+/** Project categories are the same as fields. */
+export const CATEGORIES = FIELDS;
+
+export const CURRENCIES = ["USD", "EUR", "GBP", "PKR", "INR", "AED"];
+
+/** Shape of a person as the UI shows them. Every field is optional because older API
+ * responses only carry the anonymous handle. */
+export interface PersonLike {
+  anonymous_handle?: string;
+  handle?: string;
+  identity_mode?: "anonymous" | "named";
+  display_name?: string | null;
+  field?: string | null;
+  headline?: string | null;
+  company?: string | null;
+}
+
+export const handleOf = (p?: PersonLike | null) => p?.anonymous_handle || p?.handle || "";
+
+/** Real name when the person chose to show it, otherwise their random handle. */
+export function displayName(p?: PersonLike | null) {
+  if (!p) return "";
+  if (p.identity_mode === "named" && p.display_name?.trim()) return p.display_name.trim();
+  return handleOf(p);
+}
+
+export const isAnonymous = (p?: PersonLike | null) => !p || p.identity_mode !== "named";
+
+/** "Senior Analyst at Acme" / "Senior Analyst" / "Acme". */
+export function roleLine(p?: PersonLike | null) {
+  const h = p?.headline?.trim();
+  const c = p?.company?.trim();
+  if (h && c) return `${h} at ${c}`;
+  return h || c || "";
+}
+
+/** URL-safe profile link; handles contain "#". */
+export const profileHref = (handle: string) => `/u/${encodeURIComponent(handle)}`;
+
+export function formatPrice(price?: number | null, currency = "USD") {
+  if (price == null || Number.isNaN(Number(price))) return "Price on request";
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(price));
+  } catch {
+    return `${currency} ${price}`;
+  }
+}
 
 export const PROJECT_TYPES = [
   { id: "link", label: "Website Link" },
@@ -87,14 +146,25 @@ export function authMessage(err: any): string {
 
 export function categoryTone(category: string) {
   const tones: Record<string, string> = {
+    "Technology & IT": "text-sky-300 border-sky-400/30 bg-sky-400/10",
+    "Software Development": "text-orange-300 border-orange-400/30 bg-orange-400/10",
+    "Data & AI": "text-emerald-300 border-emerald-400/30 bg-emerald-400/10",
+    "Design & Creative": "text-amber-300 border-amber-400/30 bg-amber-400/10",
+    "Marketing & Sales": "text-pink-300 border-pink-400/30 bg-pink-400/10",
+    "Finance & Accounting": "text-teal-300 border-teal-400/30 bg-teal-400/10",
+    "Business & Startups": "text-lime-300 border-lime-400/30 bg-lime-400/10",
+    "Logistics & Supply Chain": "text-cyan-300 border-cyan-400/30 bg-cyan-400/10",
+    Engineering: "text-slate-300 border-slate-400/30 bg-slate-400/10",
+    Healthcare: "text-rose-300 border-rose-400/30 bg-rose-400/10",
+    Education: "text-indigo-300 border-indigo-400/30 bg-indigo-400/10",
+    "Real Estate": "text-yellow-300 border-yellow-400/30 bg-yellow-400/10",
+    Legal: "text-stone-300 border-stone-400/30 bg-stone-400/10",
+    "Media & Content": "text-fuchsia-300 border-fuchsia-400/30 bg-fuchsia-400/10",
+    "Research & Science": "text-violet-300 border-violet-400/30 bg-violet-400/10",
+    // older categories still on existing projects
     "Web App": "text-sky-300 border-sky-400/30 bg-sky-400/10",
     "Mobile App": "text-violet-300 border-violet-400/30 bg-violet-400/10",
     "AI Agent": "text-emerald-300 border-emerald-400/30 bg-emerald-400/10",
-    Website: "text-pink-300 border-pink-400/30 bg-pink-400/10",
-    Software: "text-slate-300 border-slate-400/30 bg-slate-400/10",
-    Design: "text-amber-300 border-amber-400/30 bg-amber-400/10",
-    Code: "text-orange-300 border-orange-400/30 bg-orange-400/10",
-    Video: "text-fuchsia-300 border-fuchsia-400/30 bg-fuchsia-400/10",
     "Business Idea": "text-lime-300 border-lime-400/30 bg-lime-400/10",
   };
   return tones[category] || "text-zinc-300 border-zinc-400/30 bg-zinc-400/10";

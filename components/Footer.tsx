@@ -8,14 +8,15 @@ export default function Footer() {
         <div className="lg:col-span-2">
           <Logo />
           <p className="text-fog mt-3 max-w-sm">
-            Honest feedback needs anonymity. Share your work, get unfiltered
-            critique, never reveal who you are.
+            Share projects from any field, get honest feedback from real
+            people, connect and sell. With your name, or without it.
           </p>
         </div>
         <div>
           <div className="label">Explore</div>
           <ul className="space-y-2">
-            <li><Link href="/feed" className="hover:text-acid">Feed</Link></li>
+            <li><Link href="/feed" className="hover:text-acid">Projects</Link></li>
+            <li><Link href="/network" className="hover:text-acid">People</Link></li>
             <li><Link href="/rooms" className="hover:text-acid">Chat rooms</Link></li>
             <li><Link href="/leaderboard" className="hover:text-acid">Leaderboard</Link></li>
           </ul>
@@ -23,15 +24,16 @@ export default function Footer() {
         <div>
           <div className="label">Account</div>
           <ul className="space-y-2">
-            <li><Link href="/projects?tab=new" className="hover:text-acid">Upload a project</Link></li>
+            <li><Link href="/projects?tab=new" className="hover:text-acid">Share a project</Link></li>
             <li><Link href="/profile" className="hover:text-acid">Profile</Link></li>
+            <li><Link href="/messages" className="hover:text-acid">Messages</Link></li>
             <li><Link href="/billing" className="hover:text-acid">Plans</Link></li>
             <li><Link href="/about" className="hover:text-acid">How it works</Link></li>
           </ul>
         </div>
       </div>
       <div className="border-t border-line py-4 text-center mono text-[11px] text-fog">
-        no names · no photos · just the work
+        real people · real feedback · any field
       </div>
     </footer>
   );

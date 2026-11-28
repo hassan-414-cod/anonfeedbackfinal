@@ -22,7 +22,23 @@ async function parse(res: Response) {
   return data;
 }
 
+/** Sample-data mode for frontend work without the backend (NEXT_PUBLIC_MOCK_API=1). */
+export const MOCK_MODE = process.env.NEXT_PUBLIC_MOCK_API === "1";
+
+async function viaMock<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const { mockApi, MockError } = await import("./mock-api");
+  try {
+    return await mockApi(path, method, body);
+  } catch (e) {
+    if (e instanceof MockError) throw new ApiClientError(e.status, e.code, e.message);
+    throw e;
+  }
+}
+
 export async function api<T = any>(path: string, init?: { method?: string; json?: unknown }): Promise<T> {
+  if (MOCK_MODE) {
+    return viaMock<T>(path, init?.method || (init?.json !== undefined ? "POST" : "GET"), init?.json);
+  }
   const res = await fetch(`/api${path}`, {
     method: init?.method || (init?.json !== undefined ? "POST" : "GET"),
     credentials: "same-origin",
@@ -35,6 +51,10 @@ export async function api<T = any>(path: string, init?: { method?: string; json?
 
 /** Multipart upload with progress (fetch can't report upload progress). */
 export function upload<T = any>(path: string, form: FormData, onProgress?: (pct: number) => void): Promise<T> {
+  if (MOCK_MODE) {
+    onProgress?.(100);
+    return viaMock<T>(path, "POST", Object.fromEntries(form.entries()));
+  }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api${path}`);
