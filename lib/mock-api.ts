@@ -197,6 +197,8 @@ function meJson() {
       email: p.email || "you@example.com",
       subscription_status: p.subscription_status || "inactive",
       onboarded: !!p.onboarded,
+      // Like the real backend: an anonymous session is marked and carries no name.
+      anonymous: p.identity_mode === "anonymous",
     },
   };
 }
