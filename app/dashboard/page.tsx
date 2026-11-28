@@ -155,7 +155,7 @@ function DashboardContent() {
               )}
             </div>
           ) : (
-            <ul className="grid lg:grid-cols-2 gap-4">
+            <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {shown.map((p) => (
                 <OwnerProjectRow
                   key={p.id}

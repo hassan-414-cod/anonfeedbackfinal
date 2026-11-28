@@ -158,7 +158,27 @@ the open thread every 5 s; a WebSocket/SSE stream can replace that later. Messag
 Note: once a buy offer is accepted, buyer and seller need a way to talk. That's the Messages
 module (section 5); until it's switched on, accepted offers have no contact channel.
 
-## 7. Not needed yet, nice later
+## 7. Project cover pictures *(new)*
+
+Cards show `cover_image_url` when it's set; otherwise the frontend draws an automatic cover
+(image projects use the image itself). Add **`projects.cover_image_url text null`** and return it
+in the project JSON.
+
+- **`POST /projects`** (multipart) also accepts:
+  - `cover`: an image file the owner chose (the browser already shrinks it to ≤1200 px JPEG; accept
+    jpg/png/webp up to 5 MB). Store it like other uploads and set `cover_image_url` to its URL.
+  - `cover_url`: for link projects, the website's preview image (`og:image`) the form found. Only
+    accept `http(s)` URLs. Better: download it on the server and store a copy, so covers don't break
+    or leak visitors to the other site.
+- **`POST /projects/:id/cover`** (multipart, field `cover`, owner only) → `{ cover_image_url }`.
+- **`DELETE /projects/:id/cover`** (owner only) → `{ cover_image_url: null }`, back to the automatic cover.
+
+Link previews themselves are read by a small route inside the Next.js app,
+`app/api/link-preview/route.ts` (`GET /api/link-preview?url=`). It only fetches public http(s)
+sites (private/loopback IPs blocked, redirects re-checked, 6 s timeout, 512 KB max). If you'd rather
+have it in Express, move it to the backend with the same checks and delete the Next route.
+
+## 8. Not needed yet, nice later
 
 - An unread message count in `GET /me` (for a badge on "Messages" in the navbar).
 - Notifications for new connection requests and messages.

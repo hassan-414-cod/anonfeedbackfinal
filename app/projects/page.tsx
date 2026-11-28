@@ -21,6 +21,8 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { CATEGORIES, CURRENCIES, DOWNLOAD_OPTIONS, FREE_MAX_MB, PRO_MAX_MB } from "@/lib/helpers";
 import Gate from "@/components/Gate";
+import { ProjectCover } from "@/components/ProjectCard";
+import { MAX_COVER_MB, fetchLinkPreview, resizeToJpeg, type LinkPreview } from "@/lib/image";
 
 
 const TYPES = [
@@ -67,6 +69,64 @@ function NewProject({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Cover: the website's preview image for links, or the owner's own picture.
+  const coverInput = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<LinkPreview | null>(null);
+  const [previewState, setPreviewState] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [previewError, setPreviewError] = useState("");
+  const [useSiteImage, setUseSiteImage] = useState(true);
+  const [cover, setCover] = useState<{ blob: Blob; url: string } | null>(null);
+
+  useEffect(() => {
+    setPreview(null);
+    if (type !== "link") return setPreviewState("idle");
+    let parsed: URL;
+    try {
+      parsed = new URL(url.trim());
+      if (!/^https?:$/.test(parsed.protocol) || !parsed.hostname.includes(".")) throw new Error();
+    } catch {
+      return setPreviewState("idle");
+    }
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      setPreviewState("loading");
+      try {
+        const p = await fetchLinkPreview(parsed.toString(), ctrl.signal);
+        setPreview(p);
+        setPreviewState("ok");
+        setTitle((t) => t || p.title.slice(0, 80)); // only fills an empty title
+      } catch (e: any) {
+        if (e?.name === "AbortError") return;
+        setPreviewError(e?.message || "Couldn't read that site.");
+        setPreviewState("error");
+      }
+    }, 600);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [url, type]);
+
+  useEffect(() => () => {
+    if (cover) URL.revokeObjectURL(cover.url);
+  }, [cover]);
+
+  const pickCover = async (f: File | undefined | null) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) return setError("The cover has to be an image (JPG, PNG, WEBP).");
+    if (f.size > MAX_COVER_MB * 1024 * 1024) return setError(`The cover image must be under ${MAX_COVER_MB}MB.`);
+    try {
+      const blob = await resizeToJpeg(f);
+      setCover({ blob, url: URL.createObjectURL(blob) });
+      setError("");
+    } catch (e: any) {
+      setError(e?.message || "Couldn't use that image.");
+    }
+  };
+
+  const siteImage = type === "link" && previewState === "ok" && preview?.image ? preview.image : "";
+  const coverShown = cover?.url || (useSiteImage ? siteImage : "");
+
   const isPro = userProfile?.subscription_status === "active";
   const maxMb = isPro ? PRO_MAX_MB : FREE_MAX_MB;
   const needsFile = type === "doc" || type === "image" || type === "video";
@@ -109,6 +169,8 @@ function NewProject({
       if (type === "link") form.set("url", url.trim());
       if (type === "code") form.set("code", code);
       if (needsFile && file) form.set("file", file);
+      if (cover) form.set("cover", cover.blob, "cover.jpg");
+      else if (useSiteImage && siteImage) form.set("cover_url", siteImage);
 
       const created = await upload<{ id: string }>("/projects", form, needsFile ? setProgress : undefined);
       toast(visibility === "private" ? "Saved. Only you can see it." : "Project published.", "success");
@@ -198,6 +260,27 @@ function NewProject({
                 placeholder="https://…"
               />
             </div>
+            {previewState === "loading" && (
+              <p className="mono text-xs text-fog mt-2 flex items-center gap-2">
+                <Loader2 className="w-3 h-3 animate-spin" /> reading the website&apos;s preview…
+              </p>
+            )}
+            {previewState === "error" && (
+              <p className="text-xs text-fog mt-2">No preview from that site ({previewError}). You can upload your own cover below.</p>
+            )}
+            {previewState === "ok" && preview && (
+              <div className="mt-3 card overflow-hidden flex">
+                {preview.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={preview.image} alt="" referrerPolicy="no-referrer" className="w-32 sm:w-40 object-cover shrink-0 bg-panel-2" />
+                ) : null}
+                <div className="p-3 min-w-0">
+                  <div className="mono text-[10px] uppercase tracking-widest text-fog truncate">{preview.site_name}</div>
+                  <div className="font-bold text-sm truncate">{preview.title || preview.url}</div>
+                  {preview.description && <div className="text-xs text-fog line-clamp-2 mt-0.5">{preview.description}</div>}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -294,6 +377,54 @@ function NewProject({
             className="field"
             placeholder="What it is, and what you'd like people to look at. E.g. are my cost assumptions realistic?"
           />
+        </div>
+
+        {/* cover */}
+        <div>
+          <span className="label">Cover picture</span>
+          <div className="card p-4 flex flex-col sm:flex-row gap-4 sm:items-center">
+            <ProjectCover
+              project={{
+                id: "draft",
+                title: title || "Your project",
+                type,
+                link_or_file_url: url,
+                code_snippet: code,
+                file_name: file?.name,
+                cover_image_url: coverShown || undefined,
+              }}
+              className="h-32 w-full sm:w-56 rounded-xl shrink-0"
+            />
+            <div className="space-y-2 text-sm min-w-0">
+              <p className="text-fog">
+                {cover
+                  ? "Using your own picture."
+                  : coverShown
+                    ? "Using the website's preview image."
+                    : type === "image"
+                      ? "Your image will be the cover."
+                      : "An automatic cover is made for you. You can upload your own instead."}
+              </p>
+              <input ref={coverInput} type="file" hidden accept="image/*" onChange={(e) => pickCover(e.target.files?.[0])} />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => coverInput.current?.click()} className="btn btn-ghost h-9 !px-3 !text-xs">
+                  <ImageIcon className="w-4 h-4" /> {cover ? "Choose another" : "Upload your own cover"}
+                </button>
+                {cover && (
+                  <button type="button" onClick={() => setCover(null)} className="btn btn-ghost h-9 !px-3 !text-xs">
+                    <X className="w-4 h-4" /> Remove
+                  </button>
+                )}
+              </div>
+              {!cover && siteImage && (
+                <label className="flex items-center gap-2 text-xs text-fog cursor-pointer">
+                  <input type="checkbox" checked={useSiteImage} onChange={(e) => setUseSiteImage(e.target.checked)} className="accent-[var(--color-acid)]" />
+                  Use the website&apos;s preview image
+                </label>
+              )}
+              <p className="text-[11px] text-fog">JPG, PNG or WEBP, up to {MAX_COVER_MB}MB.</p>
+            </div>
+          </div>
         </div>
 
         <div>
