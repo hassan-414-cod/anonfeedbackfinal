@@ -31,6 +31,16 @@ Open http://localhost:3000. To use `/admin`, sign up in the app, then:
 npm run make-admin -- you@example.com
 ```
 
+## Demo data
+
+`npm run db:setup` also fills a **local** database with demo members, projects in every category (with
+images, PDFs and videos), reviews, chat messages and a few reports. Log in as `demo@demo.test` (member),
+`admin@demo.test` (admin) or `moderator@demo.test`; the shared password is `DEMO_PASSWORD` in
+`backend/seeds/demo/data.js`.
+
+`npm run seed:demo-reset` restores the demo data (your own accounts are left alone). The seed skips
+non-local and production databases; set `SEED_DEMO=false` to skip it locally too.
+
 ## Database commands (run from the repo root, or inside `backend/` without the prefix)
 
 | Command | What it does |
@@ -50,7 +60,7 @@ Anyone who clones the repo gets the identical database with `npm run db:setup`.
 app/, components/, lib/, hooks/    Next.js frontend (lib/api.ts is the browser API client)
 backend/
   migrations/                      Knex migrations (tables, enums, triggers)
-  seeds/                           default data (the 4 chat rooms)
+  seeds/                           default chat rooms + local demo data (demo/, assets/)
   src/
     server.js, app.js              Express bootstrap and middleware
     routes/                        auth, me, projects, feedback, rooms, reports, admin, public

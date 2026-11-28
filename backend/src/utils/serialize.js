@@ -1,4 +1,5 @@
 const db = require("../db");
+const { peopleByIds } = require("../services/people");
 
 // Public JSON shapes. They keep the field names the frontend already uses, but never include
 // another user's account id or email: only the mask handle plus is_owner / is_mine flags.
@@ -10,17 +11,23 @@ const projectBase = () =>
     .select(
       "p.id", "p.owner_id", "pr.handle as owner_handle", "p.title", "p.category", "p.description",
       "p.type", "p.link_url", "p.code_snippet", "p.download_permission",
+      "p.visibility", "p.for_sale", "p.price", "p.currency",
       "p.upvotes", "p.downvotes", "p.feedback_count", "p.hidden_at", "p.created_at",
       "f.file_name", "f.content_type as file_type", "f.size_bytes as file_size",
     );
 
-function projectJson(r, viewer) {
+function projectJson(r, viewer, owner) {
   const isOwner = !!viewer && viewer.id === r.owner_id;
   const hideFile = r.download_permission === "off" && !isOwner;
   return {
     id: r.id,
     owner_handle: r.owner_handle,
+    owner,
     is_owner: isOwner,
+    visibility: r.visibility,
+    for_sale: r.for_sale,
+    price: r.price === null ? null : Number(r.price),
+    currency: r.currency,
     title: r.title,
     category: r.category,
     description: r.description,
@@ -53,12 +60,13 @@ const feedbackBase = () =>
       "fb.marked_helpful", "fb.created_at", "p.title as project_title",
     );
 
-function feedbackJson(r, viewer) {
+function feedbackJson(r, viewer, reviewer) {
   return {
     id: r.id,
     project_id: r.project_id,
     project_title: r.project_title,
     reviewer_handle: r.reviewer_handle,
+    reviewer,
     is_mine: !!viewer && viewer.id === r.reviewer_id,
     vote: r.vote,
     whats_good: r.whats_good,
@@ -70,4 +78,15 @@ function feedbackJson(r, viewer) {
   };
 }
 
-module.exports = { projectBase, projectJson, feedbackBase, feedbackJson };
+/** Rows from projectBase / feedbackBase as JSON, each with its owner or reviewer attached. */
+async function projectList(rows, viewer) {
+  const people = await peopleByIds(rows.map((r) => r.owner_id), viewer);
+  return rows.map((r) => projectJson(r, viewer, people.get(r.owner_id)));
+}
+
+async function feedbackList(rows, viewer) {
+  const people = await peopleByIds(rows.map((r) => r.reviewer_id), viewer);
+  return rows.map((r) => feedbackJson(r, viewer, people.get(r.reviewer_id)));
+}
+
+module.exports = { projectBase, projectList, feedbackBase, feedbackList };

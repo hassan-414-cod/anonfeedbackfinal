@@ -5,7 +5,7 @@
   "description": "Express + Knex + PostgreSQL API for AnonFeedback",
   "main": "src/server.js",
   "scripts": {
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch-path=src src/server.js",
     "start": "node src/server.js",
     "db:create": "node scripts/db-create.js",
     "migrate": "knex migrate:latest",
@@ -13,6 +13,7 @@
     "migrate:status": "knex migrate:status",
     "migrate:make": "knex migrate:make",
     "seed": "knex seed:run",
+    "seed:demo-reset": "node scripts/demo-reset.js",
     "db:setup": "node scripts/db-create.js && knex migrate:latest && knex seed:run",
     "db:reset": "node scripts/db-reset.js && knex migrate:latest && knex seed:run",
     "make-admin": "node scripts/make-admin.js"

@@ -34,6 +34,9 @@ async function destroySession(req, res) {
 const USER_COLUMNS = [
   "a.id", db.raw("a.email::text as email"), "a.role", "p.handle",
   "p.builder_score", "p.reviewer_score", "p.subscription_status",
+  "p.identity_mode", "p.display_name", "p.field", "p.headline", "p.company", "p.bio", "p.onboarded",
+  db.raw(`(SELECT count(*)::int FROM connections c
+            WHERE c.status = 'accepted' AND a.id IN (c.requester_id, c.addressee_id)) AS connections_count`),
 ];
 
 /** Resolve the logged-in user from the session cookie, or null. */
@@ -66,7 +69,16 @@ function meJson(u) {
     user: { uid: u.id, email: u.email, role: u.role },
     profile: {
       email: u.email,
+      handle: u.handle,
       anonymous_handle: u.handle,
+      identity_mode: u.identity_mode,
+      display_name: u.display_name,
+      field: u.field,
+      headline: u.headline,
+      company: u.company,
+      bio: u.bio,
+      onboarded: u.onboarded,
+      connections_count: u.connections_count,
       builder_score: u.builder_score,
       reviewer_score: u.reviewer_score,
       subscription_status: u.subscription_status,

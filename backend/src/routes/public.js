@@ -19,7 +19,7 @@ router.get("/leaderboard", async (req, res) => {
 router.get("/stats", async (_req, res) => {
   const { rows } = await db.raw(`
     SELECT (SELECT count(*) FROM profiles)::int AS users,
-           (SELECT count(*) FROM projects WHERE hidden_at IS NULL)::int AS projects,
+           (SELECT count(*) FROM projects WHERE hidden_at IS NULL AND visibility = 'public')::int AS projects,
            (SELECT count(*) FROM feedback WHERE hidden_at IS NULL)::int AS feedback`);
   res.json(rows[0]);
 });
