@@ -32,7 +32,7 @@ export default function LeaderboardPage() {
   }, [fetchLeaderboard]);
 
   const field = activeTab === "builders" ? "builder_score" : "reviewer_score";
-  const medal = ["bg-acid text-black", "bg-zinc-300 text-black", "bg-orange-400 text-black"];
+  const medal = ["bg-acid text-on-acid", "bg-zinc-200 text-black", "bg-orange-400 text-black"];
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 flex-grow">
@@ -56,7 +56,7 @@ export default function LeaderboardPage() {
               onClick={() => setActiveTab(t)}
               aria-pressed={activeTab === t}
               className={`py-4 mono text-xs uppercase tracking-widest transition-colors ${
-                activeTab === t ? "bg-acid text-black font-bold" : "text-fog hover:text-paper hover:bg-panel-2"
+                activeTab === t ? "bg-acid text-on-acid font-bold" : "text-fog hover:text-paper hover:bg-panel-2"
               }`}
             >
               Top {t}

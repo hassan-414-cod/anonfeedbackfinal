@@ -364,7 +364,7 @@ export default function ProjectPage() {
                     onClick={() => setVote("up")}
                     aria-pressed={vote === "up"}
                     className={`py-4 rounded-xl border font-black flex items-center justify-center gap-2 transition-all ${
-                      vote === "up" ? "bg-acid text-black border-acid" : "border-line bg-panel-2 hover:border-acid text-paper"
+                      vote === "up" ? "bg-acid text-on-acid border-acid" : "border-line bg-panel-2 hover:border-acid text-paper"
                     }`}
                   >
                     <ArrowBigUp className="w-6 h-6" /> Good
@@ -458,7 +458,7 @@ export default function ProjectPage() {
 
                 <div className="pt-3 border-t border-dashed border-line">
                   {fb.marked_helpful ? (
-                    <span className="mono text-[10px] uppercase tracking-widest bg-acid text-black px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 font-bold">
+                    <span className="mono text-[10px] uppercase tracking-widest bg-acid text-on-acid px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 font-bold">
                       <Star className="w-3 h-3" /> Marked helpful
                     </span>
                   ) : (

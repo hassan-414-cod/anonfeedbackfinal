@@ -68,7 +68,7 @@ export default function FeedPage() {
               onClick={() => setSortBy(s)}
               aria-pressed={sortBy === s}
               className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wide transition-colors ${
-                sortBy === s ? "bg-acid text-black" : "text-fog hover:text-paper"
+                sortBy === s ? "bg-acid text-on-acid" : "text-fog hover:text-paper"
               }`}
             >
               {s === "newest" ? "Newest" : "Popular"}
@@ -106,7 +106,7 @@ export default function FeedPage() {
               aria-pressed={activeCategory === cat}
               className={`whitespace-nowrap px-4 py-2 rounded-lg mono text-[11px] uppercase tracking-wider border transition-colors ${
                 activeCategory === cat
-                  ? "bg-acid border-acid text-black font-bold"
+                  ? "bg-acid border-acid text-on-acid font-bold"
                   : "bg-panel border-line text-fog hover:text-paper hover:border-fog"
               }`}
             >

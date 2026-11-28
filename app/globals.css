@@ -10,6 +10,7 @@
   --color-acid: #c6ff3d;
   --color-ghost: #8b5cf6;
   --color-alert: #ff4d6d;
+  --color-on-acid: #000; /* text on an acid background */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
 }
@@ -17,6 +18,32 @@
 html {
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Light theme: same tokens, new values. Toggled by components/ThemeToggle.tsx. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-ink: #f6f6f1;
+  --color-panel: #ffffff;
+  --color-panel-2: #ededE5;
+  --color-line: #d8d8cd;
+  --color-fog: #5b5b70;
+  --color-paper: #16161f;
+  --color-acid: #47730b;
+  --color-ghost: #7c3aed;
+  --color-alert: #cf1842;
+  --color-on-acid: #fff;
+  /* pale palette text (category chips, accents) needs darker shades on white */
+  --color-sky-300: #0369a1;
+  --color-violet-300: #6d28d9;
+  --color-emerald-300: #047857;
+  --color-pink-300: #be185d;
+  --color-slate-300: #475569;
+  --color-amber-300: #b45309;
+  --color-orange-300: #c2410c;
+  --color-fuchsia-300: #a21caf;
+  --color-lime-300: #4d7c0f;
+  --color-zinc-300: #52525b;
 }
 
 body {
@@ -31,7 +58,7 @@ body {
 
 ::selection {
   background: var(--color-acid);
-  color: #000;
+  color: var(--color-on-acid);
 }
 
 button:not(:disabled),
@@ -63,11 +90,11 @@ button:disabled {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .field::placeholder {
-  color: #5c5c75;
+  color: color-mix(in srgb, var(--color-fog) 70%, transparent);
 }
 .field:focus {
   border-color: var(--color-acid);
-  box-shadow: 0 0 0 3px rgba(198, 255, 61, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-acid) 12%, transparent);
 }
 select.field option {
   background: var(--color-panel);
@@ -107,10 +134,10 @@ select.field option {
 }
 .btn-acid {
   background: var(--color-acid);
-  color: #000;
+  color: var(--color-on-acid);
 }
 .btn-acid:hover:not(:disabled) {
-  background: #d8ff6e;
+  background: color-mix(in srgb, var(--color-acid) 80%, #fff);
 }
 .btn-ghost {
   background: transparent;

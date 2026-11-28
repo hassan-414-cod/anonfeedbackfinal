@@ -146,7 +146,7 @@ export default function RoomPage() {
                         <> · {new Date(toMillis(m.created_at)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</>
                       )}
                     </div>
-                    <div className={`px-4 py-2.5 rounded-2xl text-sm whitespace-pre-wrap break-words text-left ${mine ? "bg-acid text-black rounded-tr-sm" : "bg-panel-2 rounded-tl-sm"}`}>
+                    <div className={`px-4 py-2.5 rounded-2xl text-sm whitespace-pre-wrap break-words text-left ${mine ? "bg-acid text-on-acid rounded-tr-sm" : "bg-panel-2 rounded-tl-sm"}`}>
                       {m.text}
                     </div>
                   </div>

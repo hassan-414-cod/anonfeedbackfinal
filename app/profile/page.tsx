@@ -291,7 +291,7 @@ export default function ProfilePage() {
                         <p className="mono text-xs text-fog">voted without text feedback</p>
                       )}
                       {fb.marked_helpful && (
-                        <span className="mt-3 mono text-[10px] uppercase tracking-widest bg-acid text-black px-2 py-1 rounded inline-flex items-center gap-1 font-bold">
+                        <span className="mt-3 mono text-[10px] uppercase tracking-widest bg-acid text-on-acid px-2 py-1 rounded inline-flex items-center gap-1 font-bold">
                           <Star className="w-3 h-3" /> Marked helpful
                         </span>
                       )}
