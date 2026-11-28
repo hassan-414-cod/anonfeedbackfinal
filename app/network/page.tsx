@@ -94,7 +94,7 @@ function NetworkContent() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => router.replace(`/network?tab=${t.id}`, { scroll: false })}
-            className={`px-4 h-9 rounded-lg text-sm font-bold whitespace-nowrap flex items-center gap-2 ${tab === t.id ? "bg-acid text-black" : "text-fog hover:text-paper"}`}
+            className={`px-4 h-9 rounded-lg text-sm font-bold whitespace-nowrap flex items-center gap-2 ${tab === t.id ? "bg-acid text-on-acid" : "text-fog hover:text-paper"}`}
           >
             {t.label}
             {!!t.count && (

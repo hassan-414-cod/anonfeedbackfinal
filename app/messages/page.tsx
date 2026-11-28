@@ -176,11 +176,11 @@ function MessagesContent() {
                   <div key={m.id} className={`flex ${m.is_mine ? "justify-end" : "justify-start"}`}>
                     <div
                       className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words ${
-                        m.is_mine ? "bg-acid text-black rounded-br-md" : "bg-panel-2 text-paper rounded-bl-md"
+                        m.is_mine ? "bg-acid text-on-acid rounded-br-md" : "bg-panel-2 text-paper rounded-bl-md"
                       }`}
                     >
                       {m.text}
-                      <div className={`mono text-[9px] mt-1 ${m.is_mine ? "text-black/60" : "text-fog"}`}>{timeAgo(m.created_at)}</div>
+                      <div className={`mono text-[9px] mt-1 ${m.is_mine ? "text-on-acid/70" : "text-fog"}`}>{timeAgo(m.created_at)}</div>
                     </div>
                   </div>
                 ))}

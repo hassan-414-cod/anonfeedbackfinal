@@ -120,7 +120,7 @@ function RoomsContent() {
             className="group card p-5 flex items-center justify-between gap-4 hover:border-acid/60 transition-colors"
           >
             <div className="flex items-center gap-4 min-w-0">
-              <div className="w-12 h-12 rounded-xl bg-panel-2 flex items-center justify-center text-fog group-hover:bg-acid group-hover:text-black transition-colors shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-panel-2 flex items-center justify-center text-fog group-hover:bg-acid group-hover:text-on-acid transition-colors shrink-0">
                 <MessageSquare className="w-6 h-6" />
               </div>
               <div className="min-w-0">
@@ -132,7 +132,7 @@ function RoomsContent() {
                 </p>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-full border border-line flex items-center justify-center group-hover:bg-acid group-hover:text-black group-hover:border-acid transition-colors shrink-0">
+            <div className="w-9 h-9 rounded-full border border-line flex items-center justify-center group-hover:bg-acid group-hover:text-on-acid group-hover:border-acid transition-colors shrink-0">
               <ArrowRight className="w-4 h-4" />
             </div>
           </Link>

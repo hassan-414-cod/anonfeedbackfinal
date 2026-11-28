@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import Avatar from "./Avatar";
 import { displayName } from "@/lib/helpers";
 import Logo from "./Logo";
+import ThemeToggle from "./ThemeToggle";
 
 const LINKS = [
   { href: "/feed", label: "Explore" },
@@ -49,6 +50,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           <Link href="/projects?tab=new" className="btn btn-acid hidden sm:inline-flex">
             <Upload className="w-4 h-4" /> Share project
           </Link>

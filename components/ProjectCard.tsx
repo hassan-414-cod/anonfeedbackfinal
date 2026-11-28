@@ -52,7 +52,7 @@ export default function ProjectCard({ project }: { project: any }) {
         <ProjectCover project={project} className="h-44" />
         <div className="absolute top-3 left-3 flex gap-2">
           {project.for_sale && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-acid text-black px-2 py-1 text-xs font-black">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-acid text-on-acid px-2 py-1 text-xs font-black">
               <Tag className="w-3 h-3" /> {formatPrice(project.price, project.currency)}
             </span>
           )}
