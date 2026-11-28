@@ -278,6 +278,8 @@ function requireMe() {
 
 export async function mockApi(path: string, method: string, body?: any): Promise<any> {
   await new Promise((r) => setTimeout(r, 120)); // feel like a network
+  // Cover pictures are kept as data URLs so they survive a reload in sample mode.
+  if (body && typeof Blob !== "undefined" && body.cover instanceof Blob) body.cover = await blobToDataUrl(body.cover);
   const s = db();
   const url = new URL(path, "http://mock");
   const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
@@ -394,6 +396,8 @@ export async function mockApi(path: string, method: string, body?: any): Promise
         p.file_size = f.file.size;
         p.file_url = URL.createObjectURL(f.file); // lasts until reload in sample mode
       }
+      if (typeof f.cover === "string" && f.cover.startsWith("data:")) p.cover_image_url = f.cover;
+      else if (typeof f.cover_url === "string" && /^https?:\/\//.test(f.cover_url)) p.cover_image_url = f.cover_url;
       s.projects.push(p);
       return { id: p.id };
     }
@@ -401,6 +405,18 @@ export async function mockApi(path: string, method: string, body?: any): Promise
       const p = s.projects.find((x) => x.id === b);
       if (!p || !visibleToMe(p)) throw new MockError(404, "not_found", "Project not found.");
       if (!c && M === "GET") return { project: projectJson(p) };
+
+      // Owner's own cover picture (multipart field `cover`), or back to the automatic one.
+      if (c === "cover") {
+        if (p.owner_handle !== s.me) throw new MockError(403, "forbidden", "Not your project.");
+        if (M === "DELETE") {
+          p.cover_image_url = null;
+          return { cover_image_url: null };
+        }
+        if (typeof body?.cover !== "string") throw new MockError(400, "cover_required", "Choose an image.");
+        p.cover_image_url = body.cover;
+        return { cover_image_url: p.cover_image_url };
+      }
 
       // Counted once per page visit by anyone except the owner.
       if (c === "view" && M === "POST") {
@@ -580,6 +596,15 @@ export async function mockApi(path: string, method: string, body?: any): Promise
 
     throw new MockError(404, "not_found", `Sample mode has no data for ${M} /${parts.join("/")}`);
   }
+}
+
+function blobToDataUrl(b: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(b);
+  });
 }
 
 function byNew(x: Json, y: Json) {

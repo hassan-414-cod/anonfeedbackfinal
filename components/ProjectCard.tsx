@@ -1,8 +1,31 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { EyeOff, Heart, Lock, MessageSquare, Tag } from "lucide-react";
+import { Code2, EyeOff, FileText, Film, Globe, Heart, Image as ImageIcon, Lock, MessageSquare, Tag } from "lucide-react";
 import { categoryTone, colorsFor, displayName, formatPrice, handleOf, isAnonymous, roleLine, timeAgo } from "@/lib/helpers";
 import Avatar from "./Avatar";
 
+const TYPE_ICON: Record<string, typeof FileText> = {
+  link: Globe,
+  doc: FileText,
+  code: Code2,
+  image: ImageIcon,
+  video: Film,
+};
+
+function hostOf(url?: string) {
+  try {
+    return url ? new URL(url).hostname.replace(/^www\./, "") : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * A project's picture. In order: the cover the owner uploaded or the link's preview image
+ * (`cover_image_url`), the image file itself, otherwise a generated cover for the type.
+ */
 export function ProjectCover({
   project,
   className = "",
@@ -10,31 +33,52 @@ export function ProjectCover({
   project: any;
   className?: string;
 }) {
+  const [broken, setBroken] = useState(false);
   const img =
     project.cover_image_url ||
     (project.file_type?.startsWith("image/") ? project.file_url : "");
   const [a, b] = colorsFor(project.id || project.title || "x");
-  return (
-    <div className={`relative overflow-hidden bg-panel-2 ${className}`}>
-      {img ? (
-        // eslint-disable-next-line @next/next/no-img-element
+  const Icon = TYPE_ICON[project.type] || FileText;
+
+  if (img && !broken) {
+    return (
+      <div className={`relative overflow-hidden bg-panel-2 ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={img}
           alt={project.title}
           loading="lazy"
           referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
           className="w-full h-full object-cover"
         />
+      </div>
+    );
+  }
+
+  // Generated cover
+  const caption =
+    project.type === "link"
+      ? hostOf(project.link_or_file_url) || "website"
+      : project.file_name || (project.type === "code" ? "code snippet" : project.type || "project");
+
+  return (
+    <div
+      className={`relative overflow-hidden ${className}`}
+      style={{ background: `linear-gradient(135deg, ${a.replace(")", " / 0.35)")}, ${b.replace(")", " / 0.55)")})` }}
+    >
+      {project.type === "code" && project.code_snippet ? (
+        <pre className="absolute inset-0 m-0 p-4 mono text-[11px] leading-relaxed text-paper/80 overflow-hidden whitespace-pre">
+          {String(project.code_snippet).split("\n").slice(0, 9).join("\n")}
+        </pre>
       ) : (
-        <div
-          className="w-full h-full flex items-end p-4"
-          style={{ background: `linear-gradient(135deg, ${a}33, ${b}55)` }}
-        >
-          <span className="mono text-[10px] uppercase tracking-widest text-paper/70">
-            {project.type || "project"} · no preview
-          </span>
-        </div>
+        <Icon className="absolute -right-4 -bottom-6 w-36 h-36 text-paper/15" strokeWidth={1.25} />
       )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+      <div className="absolute left-4 right-4 bottom-3 flex items-center gap-2 text-white/90">
+        <Icon className="w-4 h-4 shrink-0" />
+        <span className="mono text-[10px] uppercase tracking-widest truncate">{caption}</span>
+      </div>
     </div>
   );
 }
