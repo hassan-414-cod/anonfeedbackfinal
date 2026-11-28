@@ -10,7 +10,7 @@ import { clearPendingSignup, readPendingSignup, savePendingSignup, type PendingS
 import PasswordInput from "./PasswordInput";
 import CodeStep from "./CodeStep";
 import ForgotPassword from "./ForgotPassword";
-import { FieldError, PasswordRules } from "./FormBits";
+import { FieldError } from "./FormBits";
 
 type Field = "name" | "email" | "password" | "confirm";
 type Errors = Partial<Record<Field, string>>;
@@ -213,7 +213,6 @@ export default function AuthForm({
             autoComplete={isLogin ? "current-password" : "new-password"}
             error={errors.password}
           />
-          {!isLogin && <PasswordRules password={password} />}
         </div>
         {!isLogin && (
           <PasswordInput

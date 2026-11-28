@@ -1,19 +1,18 @@
 // What the sign up and reset forms check before sending. The server checks the same things
 // (backend/src/utils/credentials.js), plus the list of blocked email domains.
 
-export const PASSWORD_RULES: { label: string; need: string; test: (p: string) => boolean }[] = [
-  { label: "8 or more characters", need: "at least 8 characters", test: (p) => p.length >= 8 },
-  { label: "1 small letter", need: "a small letter", test: (p) => /[a-z]/.test(p) },
-  { label: "1 capital letter", need: "a capital letter", test: (p) => /[A-Z]/.test(p) },
-  { label: "1 number", need: "a number", test: (p) => /[0-9]/.test(p) },
-  // anything that isn't a letter, number or space
-  { label: "1 special character", need: "a special character", test: (p) => new RegExp("[^\\p{L}\\p{N}\\s]", "u").test(p) },
-];
+// One message whatever is missing, shown only after the form is submitted.
+const PASSWORD_MESSAGE = "Password must be at least 8 characters with 1 small letter, 1 capital letter, 1 number and 1 special character.";
 
 export function passwordError(password: string) {
   if (password.length > 128) return "Password can't be longer than 128 characters.";
-  const missing = PASSWORD_RULES.filter((r) => !r.test(password)).map((r) => r.need);
-  return missing.length ? `Password must include ${missing.join(", ")}.` : "";
+  const strong =
+    password.length >= 8 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    new RegExp("[^\\p{L}\\p{N}\\s]", "u").test(password); // not a letter, number or space
+  return strong ? "" : PASSWORD_MESSAGE;
 }
 
 const NAME = new RegExp("^[\\p{L}\\p{M}]+( [\\p{L}\\p{M}]+)*$", "u");

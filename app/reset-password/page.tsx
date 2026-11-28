@@ -8,7 +8,6 @@ import { useAuth } from "@/lib/auth-context";
 import { passwordError } from "@/lib/validation";
 import PasswordInput from "@/components/PasswordInput";
 import ForgotPassword from "@/components/ForgotPassword";
-import { PasswordRules } from "@/components/FormBits";
 
 function ResetForm() {
   const token = useSearchParams().get("token") || "";
@@ -85,7 +84,6 @@ function ResetForm() {
                 autoComplete="new-password"
                 error={errors.password}
               />
-              <PasswordRules password={password} />
             </div>
             <PasswordInput
               id="confirm-password"
