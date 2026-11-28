@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="text-fog mb-8">It never existed. Probably.</p>
       <div className="flex gap-3 flex-wrap justify-center">
         <Link href="/" className="btn btn-acid">Go home</Link>
-        <Link href="/feed" className="btn btn-ghost">Browse the feed</Link>
+        <Link href="/projects?tab=new" className="btn btn-ghost">Upload a project</Link>
       </div>
     </div>
   );
