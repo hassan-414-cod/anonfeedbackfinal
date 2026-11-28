@@ -51,6 +51,21 @@ Next.js origin, which proxies to Express. Auth is an httpOnly session cookie. Re
 | POST | `/rooms/:id/messages` | rate-limit 1 msg/sec per user, max 2000 chars |
 | WS | `/rooms/:id/stream` | live messages (or SSE / Supabase Realtime) |
 
+## Profiles, network and direct messages
+| Method | Path | Notes |
+|---|---|---|
+| PATCH | `/me/profile` | identity_mode, display_name, field, headline, company, bio; marks the profile onboarded |
+| GET | `/people?q=&field=` | onboarded members except me (login required) |
+| GET | `/people/:handle` | person + their public projects |
+| GET | `/connections` | connections, incoming, outgoing |
+| POST / DELETE | `/connections/:handle` | request (accepts theirs if pending) / cancel, decline or remove |
+| POST | `/connections/:handle/accept` | accept their request |
+| GET | `/conversations` | inbox with unread counts |
+| GET / POST | `/conversations/:handle` | read thread (marks read) / send `{ text, project_id? }` |
+
+Projects also take `visibility` (public / private), `for_sale`, `price` and `currency`. A handle shows a real
+name only when its owner chose `identity_mode = named`.
+
 ## Reports and moderation
 | Method | Path | Notes |
 |---|---|---|

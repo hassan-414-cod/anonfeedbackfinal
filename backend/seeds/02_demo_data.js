@@ -1,4 +1,5 @@
-// Demo users, projects (with real files), reviews, chat and reports, so a fresh install looks alive.
+// Demo members with profiles, projects (with real files), reviews, connections, messages, chat and
+// reports, so a fresh install looks alive.
 // Runs only against a local, non-production database (or with SEED_DEMO=true), and only once.
 // `npm run seed:demo-reset` removes the demo accounts and creates them again.
 const crypto = require("crypto");
@@ -85,19 +86,25 @@ exports.seed = async (knex) => {
     /* ---------------------------------------------------------- users */
     const users = [];
     for (const [name, handle, plan, role] of data.USERS) {
-      const created_at = ago(between(46 * 24, 90 * 24));
+      const created_at = ago(between(70 * 24, 130 * 24));
       const [{ id }] = await trx("accounts")
         .insert({ email: name + DOMAIN, password_hash, role, email_verified: true, created_at })
         .returning("id");
-      await trx("profiles").insert({ account_id: id, handle, subscription_status: plan, created_at });
+      const [display_name, field, headline, company, bio] = data.PROFILES[name];
+      await trx("profiles").insert({
+        account_id: id, handle, subscription_status: plan, created_at, onboarded: true,
+        identity_mode: display_name ? "named" : "anonymous", display_name, field, headline, company, bio,
+      });
       users.push({ id, name, plan });
     }
     const demo = users[0];
 
     /* ------------------------------------------------------- projects */
-    // The demo user owns three varied projects; the rest rotate between the other members.
+    // The demo user owns a few varied projects (one of them private); the rest rotate between members.
     // Nobody exceeds the Free plan's 5 project limit.
-    const mine = new Set([0, 14, 27]);
+    const startsWith = (title) => (prefix) => title.startsWith(prefix);
+    const isPrivate = (p) => data.PRIVATE_TITLES.some(startsWith(p.title));
+    const mine = new Set([0, 14, 27, ...data.PROJECTS.flatMap((p, i) => (isPrivate(p) ? [i] : []))]);
     const others = users.filter((u) => u !== demo && u.name !== "admin" && u.name !== "moderator");
     const order = shuffle(data.PROJECTS.map((_, i) => i)); // mixes categories in the "newest" feed
     const projects = [];
@@ -105,7 +112,8 @@ exports.seed = async (knex) => {
     for (const [position, index] of order.entries()) {
       const p = data.PROJECTS[index];
       const owner = mine.has(index) ? demo : others[turn++ % others.length];
-      const created_at = ago(position * 22 + between(3, 18));
+      const created_at = ago(position * 18 + between(3, 15));
+      const sale = Object.entries(data.FOR_SALE).find(([prefix]) => p.title.startsWith(prefix))?.[1];
       const [{ id }] = await trx("projects")
         .insert({
           owner_id: owner.id,
@@ -116,19 +124,24 @@ exports.seed = async (knex) => {
           link_url: p.type === "link" ? `https://example.com/${index + 1}` : null,
           code_snippet: p.type === "code" ? p.snippet : null,
           download_permission: ["view_only", "download_allowed", "download_allowed", "view_only", "off"][position % 5],
+          visibility: isPrivate(p) ? "private" : "public",
+          for_sale: !!sale,
+          price: sale?.[0] ?? null,
+          currency: sale?.[1] ?? "USD",
           created_at,
         })
         .returning("id");
       if (["image", "video", "doc"].includes(p.type)) {
         await trx("project_files").insert({ project_id: id, ...storeFile(owner.id, p) });
       }
-      projects.push({ id, owner, created_at });
+      projects.push({ id, owner, created_at, hidden: isPrivate(p) });
     }
 
     /* -------------------------------------------------------- reviews */
     const reviews = [];
     const given = new Map(users.map((u) => [u.id, 0]));
     for (const [i, project] of projects.entries()) {
+      if (project.hidden) continue;
       // The demo user reviews only a handful, so there is plenty left to try the form on.
       const pool = users.filter((u) => u !== demo && u !== project.owner);
       const reviewers = shuffle(pool).slice(0, between(2, 10));
@@ -156,7 +169,7 @@ exports.seed = async (knex) => {
       }
     }
     // Spam to moderate, on the newest project the demo user doesn't own.
-    const target = projects.find((p) => p.owner !== demo);
+    const target = projects.find((p) => p.owner !== demo && !p.hidden);
     const spammer = users.find((u) => u !== demo && u !== target.owner && !reviews.some((r) => r.project_id === target.id && r.reviewer_id === u.id));
     reviews.push({ project_id: target.id, reviewer_id: spammer.id, vote: "down", whats_good: "", whats_improvable: data.SPAM_REVIEW, suggested_next_step: "", created_at: ago(1), helpful: false });
 
@@ -196,8 +209,30 @@ exports.seed = async (knex) => {
       if (data.SPAM_MESSAGES.some(([, body]) => body === message.body)) spamIds.push(String(id));
     }
 
+    /* ---------------------------------------------- network and inbox */
+    const byName = new Map(users.map((u) => [u.name, u.id]));
+    await trx("connections").insert(
+      data.CONNECTIONS.map(([from, to, status], i) => ({
+        requester_id: byName.get(from), addressee_id: byName.get(to), status, created_at: ago(300 - i * 15),
+      })),
+    );
+    for (const [t, [x, y, lines]] of data.THREADS.entries()) {
+      const [user_a, user_b] = [byName.get(x), byName.get(y)].sort();
+      const start = 40 - t * 9;
+      const [{ id: conversation_id }] = await trx("conversations")
+        .insert({ user_a, user_b, last_message_at: ago(start - lines.length) })
+        .returning("id");
+      await trx("direct_messages").insert(
+        lines.map(([sender, body, read], i) => ({
+          conversation_id, sender_id: byName.get(sender), body,
+          created_at: ago(start - i), read_at: read ? ago(start - i - 0.5) : null,
+        })),
+      );
+    }
+
     /* -------------------------------------------------------- reports */
     const reporters = others.filter((u) => u !== spammer);
+    const oldest = projects.filter((p) => !p.hidden).at(-1);
     const report = (target_type, target_id, reason, i, project_id = null) => ({
       reporter_id: reporters[i].id, target_type, target_id, reason, project_id, created_at: ago(6 - i),
     });
@@ -205,7 +240,7 @@ exports.seed = async (knex) => {
       report("feedback", spamReviewId, "Spam", 0, target.id),
       report("message", spamIds[0], "Spam", 1),
       report("message", spamIds[1], "Abuse", 2),
-      report("project", projects[projects.length - 1].id, "Irrelevant", 3, projects[projects.length - 1].id),
+      report("project", oldest.id, "Irrelevant", 3, oldest.id),
     ]);
 
     console.log(`demo seed: ${users.length} users, ${projects.length} projects, ${reviews.length} reviews, ${messages.length} messages`);

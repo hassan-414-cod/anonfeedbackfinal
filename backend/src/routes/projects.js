@@ -2,11 +2,11 @@ const fs = require("fs");
 const { Router } = require("express");
 const { z } = require("zod");
 const db = require("../db");
-const { CATEGORIES } = require("../constants");
+const { CATEGORIES, CURRENCIES } = require("../constants");
 const { ApiError } = require("../utils/errors");
 const { parse, UUID } = require("../utils/validate");
 const { UPLOAD_TYPES, INLINE_SAFE, ext, safeName } = require("../utils/uploads");
-const { projectBase, projectJson, feedbackBase, feedbackJson } = require("../utils/serialize");
+const { projectBase, projectList, feedbackBase, feedbackList } = require("../utils/serialize");
 const { requireUser } = require("../middleware/auth");
 const { uploadFile } = require("../middleware/upload");
 const storage = require("../services/storage");
@@ -20,6 +20,12 @@ async function loadProject(id) {
   return (await projectBase().where("p.id", id).first()) || null;
 }
 
+/** Private ("only me") and moderated projects are visible to their owner and staff only. */
+const canSee = (p, user) =>
+  (p.visibility === "public" && !p.hidden_at) || (!!user && (user.id === p.owner_id || isStaff(user)));
+
+const price = z.coerce.number().min(0, "Price can't be negative.").max(9999999999, "That price is too large.");
+
 /* ------------------------------------------------------------------ list */
 
 router.get("/", async (req, res) => {
@@ -27,7 +33,8 @@ router.get("/", async (req, res) => {
   const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
   const { category, q, sort } = req.query;
 
-  const query = projectBase().whereNull("p.hidden_at");
+  const query = projectBase().whereNull("p.hidden_at").where("p.visibility", "public");
+  if (req.query.for_sale === "1") query.where("p.for_sale", true);
   if (typeof category === "string" && category) query.where("p.category", category);
   if (typeof q === "string" && q.trim()) {
     const like = `%${q.trim().replace(/[%_\\]/g, "\\$&")}%`;
@@ -37,7 +44,7 @@ router.get("/", async (req, res) => {
   else query.orderBy("p.created_at", "desc");
 
   const rows = await query.limit(limit).offset(offset);
-  res.json({ projects: rows.map((r) => projectJson(r, req.user)) });
+  res.json({ projects: await projectList(rows, req.user) });
 });
 
 /* ---------------------------------------------------------------- create */
@@ -50,6 +57,10 @@ const createSchema = z.object({
   permission: z.enum(["off", "view_only", "download_allowed"]).default("view_only"),
   url: z.string().trim().max(2000).optional(),
   code: z.string().max(100000).optional(),
+  visibility: z.enum(["public", "private"]).default("public"),
+  for_sale: z.enum(["true", "false"]).default("false"),
+  price: z.union([z.literal("").transform(() => undefined), price]).optional(),
+  currency: z.enum(CURRENCIES).default("USD"),
 });
 
 // Multipart form: the text fields above plus an optional `file`.
@@ -101,6 +112,10 @@ router.post("/", requireUser, uploadFile, async (req, res) => {
           link_url: linkUrl,
           code_snippet: code,
           download_permission: input.permission,
+          visibility: input.visibility,
+          for_sale: input.for_sale === "true",
+          price: input.for_sale === "true" ? (input.price ?? null) : null,
+          currency: input.currency,
         })
         .returning("id");
       if (fileRow) await trx("project_files").insert({ project_id: project.id, ...fileRow });
@@ -117,18 +132,30 @@ router.post("/", requireUser, uploadFile, async (req, res) => {
 
 router.get("/:id", async (req, res) => {
   const p = await loadProject(req.params.id);
-  const visible = p && (!p.hidden_at || (req.user && (req.user.id === p.owner_id || isStaff(req.user))));
-  if (!p || !visible) throw new ApiError(404, "not_found", "Project not found.");
-  res.json({ project: projectJson(p, req.user) });
+  if (!p || !canSee(p, req.user)) throw new ApiError(404, "not_found", "Project not found.");
+  const [project] = await projectList([p], req.user);
+  res.json({ project });
 });
 
+const patchSchema = z
+  .object({
+    download_permission: z.enum(["off", "view_only", "download_allowed"]),
+    visibility: z.enum(["public", "private"]),
+    for_sale: z.boolean(),
+    price: price.nullable(),
+    currency: z.enum(CURRENCIES),
+  })
+  .partial();
+
 router.patch("/:id", requireUser, async (req, res) => {
-  const { download_permission } = parse(z.object({ download_permission: z.enum(["off", "view_only", "download_allowed"]) }), req.body);
+  const changes = parse(patchSchema, req.body);
+  if (!Object.keys(changes).length) throw new ApiError(400, "invalid_input", "Nothing to change.");
   const p = await loadProject(req.params.id);
   if (!p) throw new ApiError(404, "not_found", "Project not found.");
   if (p.owner_id !== req.user.id) throw new ApiError(403, "forbidden", "Only the owner can change this.");
-  await db("projects").where({ id: p.id }).update({ download_permission });
-  res.json({ ok: true });
+  await db("projects").where({ id: p.id }).update(changes);
+  const [project] = await projectList([await loadProject(p.id)], req.user);
+  res.json({ project });
 });
 
 router.delete("/:id", requireUser, async (req, res) => {
@@ -152,11 +179,11 @@ router.get("/:id/file", async (req, res) => {
     ? await db("projects as p")
         .join("project_files as f", "f.project_id", "p.id")
         .where("p.id", req.params.id)
-        .first("p.owner_id", "p.download_permission", "p.hidden_at", "f.storage_key", "f.file_name", "f.content_type")
+        .first("p.owner_id", "p.visibility", "p.download_permission", "p.hidden_at", "f.storage_key", "f.file_name", "f.content_type")
     : null;
   const isOwner = !!req.user && !!row && req.user.id === row.owner_id;
   const staff = isStaff(req.user);
-  if (!row || (row.hidden_at && !isOwner && !staff)) throw new ApiError(404, "not_found", "File not found.");
+  if (!row || !canSee(row, req.user)) throw new ApiError(404, "not_found", "File not found.");
   if (row.download_permission === "off" && !isOwner && !staff) throw new ApiError(403, "file_hidden", "The owner hid this file.");
 
   const wantsDownload = req.query.download === "1";
@@ -201,12 +228,13 @@ router.get("/:id/file", async (req, res) => {
 /* -------------------------------------------------------------- feedback */
 
 router.get("/:id/feedback", async (req, res) => {
-  if (!UUID.test(req.params.id)) return res.json({ feedback: [] });
+  const p = await loadProject(req.params.id);
+  if (!p || !canSee(p, req.user)) return res.json({ feedback: [] });
   const rows = await feedbackBase()
     .where("fb.project_id", req.params.id)
     .whereNull("fb.hidden_at")
     .orderBy("fb.created_at", "desc");
-  res.json({ feedback: rows.map((r) => feedbackJson(r, req.user)) });
+  res.json({ feedback: await feedbackList(rows, req.user) });
 });
 
 // Optional text fields must be 20+ chars when filled (same rule as the UI).
@@ -227,8 +255,8 @@ const feedbackSchema = z.object({
 router.post("/:id/feedback", requireUser, async (req, res) => {
   if (!UUID.test(req.params.id)) throw new ApiError(404, "not_found", "Project not found.");
   const input = parse(feedbackSchema, req.body);
-  const project = await db("projects").where({ id: req.params.id }).whereNull("hidden_at").first("id");
-  if (!project) throw new ApiError(404, "not_found", "Project not found.");
+  const project = await loadProject(req.params.id);
+  if (!project || project.hidden_at || !canSee(project, req.user)) throw new ApiError(404, "not_found", "Project not found.");
 
   // Counters, builder_score, the one-review-per-user rule, the 15/24h Free limit and the
   // "not your own project" rule are all enforced by DB constraints/triggers.
@@ -249,7 +277,8 @@ router.post("/:id/feedback", requireUser, async (req, res) => {
     throw e;
   }
   const saved = await feedbackBase().where("fb.id", created.id).first();
-  res.json({ feedback: feedbackJson(saved, req.user) });
+  const [feedback] = await feedbackList([saved], req.user);
+  res.json({ feedback });
 });
 
 module.exports = router;

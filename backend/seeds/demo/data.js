@@ -3,7 +3,7 @@
 // All demo accounts use this password. Local demo data only: the seed refuses to run elsewhere.
 const DEMO_PASSWORD = "demo12345";
 
-// [email name, handle, plan, role]. Emails are <name>@demo.test.
+// [email name, handle, plan, role]. Emails are <name>@demo.test. Profiles are in PROFILES below.
 const USERS = [
   ["demo", "NeonFox#1001", "inactive", "user"],
   ["admin", "StaticOwl#1002", "active", "admin"],
@@ -25,6 +25,72 @@ const USERS = [
   ["maria", "PixelFox#9318", "inactive", "user"],
 ];
 
+// email name: [real name or null (stays anonymous), field, designation, company, bio]
+const PROFILES = {
+  demo: [null, "Business & Startups", "Founder", null, "Building things on the side. Here for honest takes."],
+  admin: [null, "Technology & IT", "Platform admin", null, "Keeping the place clean."],
+  moderator: [null, "Media & Content", "Community moderator", null, "Report it and I will look."],
+  sara: ["Sara Malik", "Finance & Accounting", "Financial Analyst", "Northbridge Capital", "FP&A and startup finance. Happy to review your numbers."],
+  bilal: [null, "Logistics & Supply Chain", "Operations Lead", null, "Warehouse operations, last-mile delivery and route planning."],
+  hina: ["Hina Raza", "Design & Creative", "Product Designer", "Freelance", "UI and UX for fintech and health apps."],
+  omar: ["Omar Siddiqui", "Software Development", "Full-stack Engineer", "Tecnova", "React, Node and Postgres. I will read your code."],
+  ayesha: [null, "Marketing & Sales", "Growth Marketer", null, "Paid ads, funnels and landing pages that convert."],
+  zain: [null, "Data & AI", "ML Engineer", null, "Forecasting and recommender systems."],
+  mina: ["Mina Farooq", "Healthcare", "Clinic Manager", "CityCare", "Patient flow and scheduling."],
+  farhan: [null, "Engineering", "Civil Engineer", null, "Site planning and cost estimates."],
+  noor: ["Noor Ahmed", "Education", "Lecturer", "Metro College", "Course design and assessment."],
+  usman: [null, "Real Estate", "Property Consultant", null, "Rental yields and small developments."],
+  leena: ["Leena Shah", "Legal", "Corporate Lawyer", "Shah & Partners", "Contracts, privacy and founder agreements."],
+  danish: [null, "Research & Science", "PhD Student", null, "Experiment design and statistics."],
+  iqra: [null, "Media & Content", "Writer", null, "Scripts, newsletters and editing."],
+  hamza: ["Hamza Ali", "Business & Startups", "Product Manager", "Loop Labs", "Pricing, discovery and roadmaps."],
+  maria: [null, "Technology & IT", "IT Support Lead", null, "Help desks and internal tools."],
+};
+
+// title (prefix): [price or null for "on request", currency]
+const FOR_SALE = {
+  "3-statement model": [49, "USD"],
+  "MINTO fintech": [120, "USD"],
+  "Deskly support": [300, "USD"],
+  "Night Shift": [8000, "PKR"],
+  "Warehouse layout": [null, "USD"],
+  "Lease agreement": [35, "GBP"],
+  "PocketLedger": [900, "USD"],
+  "Cost estimate": [15000, "PKR"],
+};
+
+// Projects only their owner (the demo user) can see.
+const PRIVATE_TITLES = ["Pricing page draft"];
+
+// [from, to, status]: who asked, whom, and whether it was accepted.
+const CONNECTIONS = [
+  ["demo", "sara", "accepted"], ["omar", "demo", "accepted"], ["demo", "hina", "accepted"],
+  ["bilal", "demo", "pending"], ["leena", "demo", "pending"], ["demo", "zain", "pending"],
+  ["sara", "omar", "accepted"], ["sara", "hamza", "accepted"], ["hina", "ayesha", "accepted"],
+  ["omar", "zain", "accepted"], ["mina", "noor", "accepted"], ["usman", "farhan", "accepted"],
+  ["iqra", "ayesha", "accepted"], ["danish", "noor", "pending"], ["maria", "omar", "accepted"],
+];
+
+// Direct message threads, oldest first: [from, to, [[sender, text, read]]]
+const THREADS = [
+  ["demo", "sara", [
+    ["sara", "Saw your subscription idea. I modelled something similar last year, happy to share.", true],
+    ["demo", "That would be amazing, thank you!", true],
+    ["sara", "Look at the spoilage line first, it decides everything.", false],
+  ]],
+  ["demo", "omar", [
+    ["omar", "Hey, is the pricing page you mentioned live yet?", false],
+  ]],
+  ["demo", "hina", [
+    ["demo", "Could you look at my onboarding screens this week?", true],
+    ["hina", "Sure, send them over on Thursday.", true],
+  ]],
+  ["sara", "hamza", [
+    ["hamza", "Is your SaaS model still for sale?", true],
+    ["sara", "Yes, it includes the assumptions tab.", true],
+  ]],
+];
+
 const link = (category, title, description) => ({ type: "link", category, title, description });
 const image = (category, asset, title, description) => ({ type: "image", category, asset, title, description });
 const video = (category, asset, title, description) => ({ type: "video", category, asset, title, description });
@@ -33,22 +99,22 @@ const doc = (category, title, description, lines) => ({ type: "doc", category, t
 
 const PROJECTS = [
   /* Web App */
-  image("Web App", "taskorbit.jpg", "TaskOrbit: sprint board for tiny teams", "A board that hides everything except this week. Is the overview readable at a glance, or too much?"),
-  image("Web App", "shopsight.jpg", "ShopSight analytics dashboard", "Analytics for small online stores. Tell me which of these numbers you would actually act on."),
-  image("Web App", "queueless.jpg", "QueueLess: clinic token system", "Patients get a token on their phone instead of waiting in the room. Roast the staff dashboard."),
-  link("Web App", "SplitWise-but-for-roommates", "Shared bills without the awkward reminders. Try adding an expense and tell me where you got stuck."),
-  link("Web App", "ReadLater with a deadline", "Saved articles disappear after 7 days. Is that motivating or just annoying?"),
+  image("Technology & IT", "taskorbit.jpg", "TaskOrbit: sprint board for tiny teams", "A board that hides everything except this week. Is the overview readable at a glance, or too much?"),
+  image("Data & AI", "shopsight.jpg", "ShopSight analytics dashboard", "Analytics for small online stores. Tell me which of these numbers you would actually act on."),
+  image("Healthcare", "queueless.jpg", "QueueLess: clinic token system", "Patients get a token on their phone instead of waiting in the room. Roast the staff dashboard."),
+  link("Finance & Accounting", "SplitWise-but-for-roommates", "Shared bills without the awkward reminders. Try adding an expense and tell me where you got stuck."),
+  link("Technology & IT", "ReadLater with a deadline", "Saved articles disappear after 7 days. Is that motivating or just annoying?"),
 
   /* Mobile App */
-  image("Mobile App", "fitpulse.jpg", "FitPulse workout streaks", "Streak-based workout tracker. Does the home screen make you want to come back tomorrow?"),
-  image("Mobile App", "pocketledger.jpg", "PocketLedger expense tracker", "Log an expense in two taps. I'm unsure about the colour contrast on the cards."),
-  image("Mobile App", "plantpal.jpg", "PlantPal watering reminders", "Reminds you before your plants give up. Is the thirsty-plant warning clear enough?"),
-  image("Mobile App", "onboarding.jpg", "Hush: onboarding flow", "Four-step onboarding for a breathing app. Which step would make you quit?"),
-  link("Mobile App", "BusBuddy live arrivals", "Crowd-sourced bus arrival times. Looking for feedback on the store listing before launch."),
+  image("Healthcare", "fitpulse.jpg", "FitPulse workout streaks", "Streak-based workout tracker. Does the home screen make you want to come back tomorrow?"),
+  image("Finance & Accounting", "pocketledger.jpg", "PocketLedger expense tracker", "Log an expense in two taps. I'm unsure about the colour contrast on the cards."),
+  image("Technology & IT", "plantpal.jpg", "PlantPal watering reminders", "Reminds you before your plants give up. Is the thirsty-plant warning clear enough?"),
+  image("Design & Creative", "onboarding.jpg", "Hush: onboarding flow", "Four-step onboarding for a breathing app. Which step would make you quit?"),
+  link("Logistics & Supply Chain", "BusBuddy live arrivals", "Crowd-sourced bus arrival times. Looking for feedback on the store listing before launch."),
 
   /* AI Agent */
-  link("AI Agent", "InboxButler email triage agent", "Reads your inbox and drafts replies. Would you trust it with send access? Why not?"),
-  code("AI Agent", "Tool-calling loop for a research agent", "My agent sometimes loops forever. How would you structure the stop condition?", `async function runAgent(task, tools) {
+  link("Data & AI", "InboxButler email triage agent", "Reads your inbox and drafts replies. Would you trust it with send access? Why not?"),
+  code("Data & AI", "Tool-calling loop for a research agent", "My agent sometimes loops forever. How would you structure the stop condition?", `async function runAgent(task, tools) {
   const history = [{ role: "user", content: task }];
   while (true) {
     const reply = await model(history, tools);
@@ -58,7 +124,7 @@ const PROJECTS = [
     history.push({ role: "tool", content: JSON.stringify(result) });
   }
 }`),
-  doc("AI Agent", "Support agent: handoff rules", "When should the bot give up and call a human? Review the rules before we ship them.", [
+  doc("Data & AI", "Support agent: handoff rules", "When should the bot give up and call a human? Review the rules before we ship them.", [
     "Support agent handoff rules (draft 2)",
     "",
     "1. Hand off when the customer asks for a human.",
@@ -68,19 +134,19 @@ const PROJECTS = [
     "",
     "Open question: should the bot say why it is handing off?",
   ]),
-  link("AI Agent", "MeetingGhost note taker", "Joins calls and writes action items. The pricing page is the part I need roasted."),
+  link("Data & AI", "MeetingGhost note taker", "Joins calls and writes action items. The pricing page is the part I need roasted."),
 
   /* Website */
-  image("Website", "bakery.jpg", "Crumb & Co. bakery landing page", "Landing page for a local bakery. Would you order from this? What is missing above the fold?"),
-  image("Website", "studio.jpg", "North Studio portfolio", "Minimal agency site. Too quiet, or confident? Be honest about the hero."),
-  image("Website", "devfolio.jpg", "Developer portfolio v4", "Fourth redesign. I want clients, not compliments."),
-  image("Website", "synthwave.jpg", "Chordly lesson site", "Guitar practice for beginners. Does the headline explain what you get?"),
-  link("Website", "A wedding site that is actually useful", "RSVP, directions and gift list on one page. Test it on a phone and tell me what breaks."),
+  image("Marketing & Sales", "bakery.jpg", "Crumb & Co. bakery landing page", "Landing page for a local bakery. Would you order from this? What is missing above the fold?"),
+  image("Design & Creative", "studio.jpg", "North Studio portfolio", "Minimal agency site. Too quiet, or confident? Be honest about the hero."),
+  image("Software Development", "devfolio.jpg", "Developer portfolio v4", "Fourth redesign. I want clients, not compliments."),
+  image("Education", "synthwave.jpg", "Chordly lesson site", "Guitar practice for beginners. Does the headline explain what you get?"),
+  link("Technology & IT", "A wedding site that is actually useful", "RSVP, directions and gift list on one page. Test it on a phone and tell me what breaks."),
 
   /* Software */
-  link("Software", "ClipStash clipboard manager", "Searchable clipboard history for Windows. What would stop you installing it?"),
-  image("Software", "admin-ui.jpg", "Deskly support inbox", "Desktop help-desk tool. Is the waiting count enough to prioritise, or do you need more?"),
-  doc("Software", "Offline-first sync design note", "How we resolve conflicts between laptop and phone. Poke holes in it.", [
+  link("Software Development", "ClipStash clipboard manager", "Searchable clipboard history for Windows. What would stop you installing it?"),
+  image("Technology & IT", "admin-ui.jpg", "Deskly support inbox", "Desktop help-desk tool. Is the waiting count enough to prioritise, or do you need more?"),
+  doc("Software Development", "Offline-first sync design note", "How we resolve conflicts between laptop and phone. Poke holes in it.", [
     "Offline-first sync: conflict handling",
     "",
     "Every record keeps a version counter per device.",
@@ -90,7 +156,7 @@ const PROJECTS = [
     "",
     "Concern: clock drift on old Android phones.",
   ]),
-  code("Software", "Batch file renamer core", "Works, but the dry-run logic feels bolted on. Suggestions?", `from pathlib import Path
+  code("Software Development", "Batch file renamer core", "Works, but the dry-run logic feels bolted on. Suggestions?", `from pathlib import Path
 
 def rename(folder: str, pattern: str, replacement: str, dry_run=True):
     for path in Path(folder).iterdir():
@@ -102,10 +168,10 @@ def rename(folder: str, pattern: str, replacement: str, dry_run=True):
             path.rename(target)`),
 
   /* Design */
-  image("Design", "fintech-brand.jpg", "MINTO fintech brand direction", "Third exploration for a money app brand. Trustworthy, or just another teal startup?"),
-  image("Design", "festival.jpg", "Night Shift festival poster", "Poster for an indie music night. Can you read the date from across the street?"),
-  image("Design", "coffee-pack.jpg", "KAAVA coffee packaging", "Packaging concept for single-origin beans. Would it stand out on a shelf?"),
-  doc("Design", "Design tokens naming proposal", "Naming colours and spacing for a small team. Is this overkill?", [
+  image("Design & Creative", "fintech-brand.jpg", "MINTO fintech brand direction", "Third exploration for a money app brand. Trustworthy, or just another teal startup?"),
+  image("Media & Content", "festival.jpg", "Night Shift festival poster", "Poster for an indie music night. Can you read the date from across the street?"),
+  image("Marketing & Sales", "coffee-pack.jpg", "KAAVA coffee packaging", "Packaging concept for single-origin beans. Would it stand out on a shelf?"),
+  doc("Design & Creative", "Design tokens naming proposal", "Naming colours and spacing for a small team. Is this overkill?", [
     "Design tokens: naming proposal",
     "",
     "Format: category.role.state",
@@ -114,10 +180,10 @@ def rename(folder: str, pattern: str, replacement: str, dry_run=True):
     "",
     "No raw hex values allowed in components.",
   ]),
-  link("Design", "Accessible chart palette", "Eight colours that survive colour blindness. Check it on your screen and report problems."),
+  link("Design & Creative", "Accessible chart palette", "Eight colours that survive colour blindness. Check it on your screen and report problems."),
 
   /* Code */
-  code("Code", "Rate limiter in 20 lines", "Fixed-window limiter for a small API. Where does it fall over?", `const hits = new Map();
+  code("Software Development", "Rate limiter in 20 lines", "Fixed-window limiter for a small API. Where does it fall over?", `const hits = new Map();
 
 export function rateLimit(key, max, windowMs) {
   const now = Date.now();
@@ -129,7 +195,7 @@ export function rateLimit(key, max, windowMs) {
   entry.count += 1;
   return entry.count <= max;
 }`),
-  code("Code", "React hook for debounced search", "Is there a cleaner way to cancel the stale request?", `export function useSearch(query: string) {
+  code("Software Development", "React hook for debounced search", "Is there a cleaner way to cancel the stale request?", `export function useSearch(query: string) {
   const [results, setResults] = useState<Item[]>([]);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -141,7 +207,7 @@ export function rateLimit(key, max, windowMs) {
   }, [query]);
   return results;
 }`),
-  code("Code", "SQL: top sellers per region", "This query takes 4 seconds on 2M rows. Better approach or just an index?", `SELECT region, product_id, total
+  code("Data & AI", "SQL: top sellers per region", "This query takes 4 seconds on 2M rows. Better approach or just an index?", `SELECT region, product_id, total
 FROM (
   SELECT region, product_id, SUM(amount) AS total,
          ROW_NUMBER() OVER (PARTITION BY region ORDER BY SUM(amount) DESC) AS rn
@@ -150,7 +216,7 @@ FROM (
   GROUP BY region, product_id
 ) ranked
 WHERE rn <= 5;`),
-  code("Code", "Go worker pool", "First time writing Go concurrency. Did I leak a goroutine?", `func Process(jobs []Job, workers int) []Result {
+  code("Software Development", "Go worker pool", "First time writing Go concurrency. Did I leak a goroutine?", `func Process(jobs []Job, workers int) []Result {
     in := make(chan Job)
     out := make(chan Result, len(jobs))
     var wg sync.WaitGroup
@@ -169,14 +235,14 @@ WHERE rn <= 5;`),
 }`),
 
   /* Video */
-  video("Video", "demo-timer.webm", "FocusFlow walkthrough", "Short walkthrough of a pomodoro timer. Too fast, too slow, or fine?"),
-  video("Video", "demo-reel.webm", "Logo animation test", "Testing motion for a logo reveal. Does the easing feel natural?"),
-  video("Video", "demo-app.webm", "RideSplit product demo", "Demo clip for our ride sharing app. Did you understand the product by the end?"),
-  link("Video", "My first explainer on how DNS works", "Seven minute explainer. Tell me the exact minute you got bored."),
+  video("Education", "demo-timer.webm", "FocusFlow walkthrough", "Short walkthrough of a pomodoro timer. Too fast, too slow, or fine?"),
+  video("Media & Content", "demo-reel.webm", "Logo animation test", "Testing motion for a logo reveal. Does the easing feel natural?"),
+  video("Logistics & Supply Chain", "demo-app.webm", "RideSplit product demo", "Demo clip for our ride sharing app. Did you understand the product by the end?"),
+  link("Education", "My first explainer on how DNS works", "Seven minute explainer. Tell me the exact minute you got bored."),
 
   /* Business Idea */
-  image("Business Idea", "pitch.jpg", "TiffinLoop: home food subscription", "Home cooks sell weekly lunch plans to offices. What kills this business first?"),
-  doc("Business Idea", "Rent-a-tool for neighbourhoods", "One page pitch for lending drills and ladders nearby. Would you pay for it?", [
+  image("Business & Startups", "pitch.jpg", "TiffinLoop: home food subscription", "Home cooks sell weekly lunch plans to offices. What kills this business first?"),
+  doc("Business & Startups", "Rent-a-tool for neighbourhoods", "One page pitch for lending drills and ladders nearby. Would you pay for it?", [
     "ToolShed: borrow instead of buy",
     "",
     "Problem: a drill is used for minutes in its whole life.",
@@ -186,8 +252,8 @@ WHERE rn <= 5;`),
     "",
     "Biggest risk: trust and broken tools.",
   ]),
-  link("Business Idea", "Paid newsletter for local jobs", "Curated jobs in one city, 3 USD a month. Convince me it won't work."),
-  doc("Business Idea", "Exam prep buddy matching", "Match students preparing for the same exam. Looking for holes in the plan.", [
+  link("Business & Startups", "Paid newsletter for local jobs", "Curated jobs in one city, 3 USD a month. Convince me it won't work."),
+  doc("Education", "Exam prep buddy matching", "Match students preparing for the same exam. Looking for holes in the plan.", [
     "StudyPair: accountability partners",
     "",
     "Students pick an exam and daily study hours.",
@@ -197,9 +263,74 @@ WHERE rn <= 5;`),
     "Unknown: do pairs survive past week two?",
   ]),
 
+  /* More fields */
+  doc("Finance & Accounting", "3-statement model for a SaaS startup", "Revenue build, P&L, balance sheet and cash flow linked. Are my churn assumptions realistic?", [
+    "SaaS 3-statement model",
+    "",
+    "Monthly churn assumed: 2 percent",
+    "Customer acquisition cost: 180 USD",
+    "Break-even in month 19",
+  ]),
+  doc("Logistics & Supply Chain", "Warehouse layout for 2,000 daily orders", "Where would your pickers lose the most time with this layout?", [
+    "Warehouse layout plan",
+    "",
+    "Fast movers within 20 metres of packing.",
+    "Two one-way aisles, one return lane.",
+    "Receiving and dispatch on opposite walls.",
+  ]),
+  doc("Engineering", "Cost estimate: two-storey clinic", "Rough estimate before we tender. What did I forget?", [
+    "Two-storey clinic: cost estimate",
+    "",
+    "Structure 42 percent",
+    "Services 28 percent",
+    "Finishes 18 percent",
+    "Contingency 7 percent",
+  ]),
+  doc("Healthcare", "Reducing no-shows with SMS reminders", "A small pilot plan for one clinic. Is the measurement sound?", [
+    "No-show reduction pilot",
+    "",
+    "Reminder 48 hours and 3 hours before.",
+    "Compare against the previous eight weeks.",
+    "Success: no-shows down by a quarter.",
+  ]),
+  doc("Real Estate", "Rental yield sheet for a studio block", "Would you buy at these numbers?", [
+    "Studio block: rental yield",
+    "",
+    "12 units, 90 percent occupancy",
+    "Gross yield 8.4 percent",
+    "Net after costs 5.9 percent",
+  ]),
+  doc("Legal", "Lease agreement checklist for small shops", "Plain-language checklist for tenants. What is missing?", [
+    "Shop lease checklist",
+    "",
+    "Notice period and renewal terms",
+    "Who pays for repairs",
+    "Rent increase formula",
+    "Deposit return conditions",
+  ]),
+  doc("Research & Science", "Survey design: study habits and sleep", "Looking for bias in my questions before I send it out.", [
+    "Study habits and sleep survey",
+    "",
+    "Sample: 200 undergraduate students",
+    "Two weeks of self-reported sleep",
+    "Open question: how to verify reports?",
+  ]),
+  doc("Engineering", "Rainwater harvesting for a school roof", "Is the tank size sensible for the rainfall?", [
+    "Rainwater harvesting",
+    "",
+    "Roof area 600 square metres",
+    "Annual rainfall 400 mm",
+    "Proposed tank 40 cubic metres",
+  ]),
+  link("Real Estate", "Roommate-friendly listing site", "Rental listings that show house rules up front. Does the search make sense?"),
+  link("Legal", "Plain English privacy policy generator", "Answer eight questions, get a policy. Would you trust it?"),
+  link("Research & Science", "Open dataset of local air quality", "Six months of sensor readings. What would make this citable?"),
+  link("Healthcare", "Medication reminder for grandparents", "Large buttons, one task per screen. Try it as if you were 75."),
+  link("Business & Startups", "Pricing page draft", "Only I can see this one."),
+
   /* Other */
-  link("Other", "Podcast: honest founder stories", "Episode zero is up. Audio quality and pacing feedback wanted."),
-  doc("Other", "Short story: The Last Operator", "Opening page of a sci-fi story. Would you turn the page?", [
+  link("Media & Content", "Podcast: honest founder stories", "Episode zero is up. Audio quality and pacing feedback wanted."),
+  doc("Media & Content", "Short story: The Last Operator", "Opening page of a sci-fi story. Would you turn the page?", [
     "The Last Operator",
     "",
     "The switchboard had been dead for forty years",
@@ -208,7 +339,7 @@ WHERE rn <= 5;`),
     "before she remembered that nobody else",
     "was left in the building to answer.",
   ]),
-  image("Other", "synthwave.jpg", "Bedroom studio album art", "Cover for a first lo-fi album. Would you click play on this?"),
+  image("Media & Content", "synthwave.jpg", "Bedroom studio album art", "Cover for a first lo-fi album. Would you click play on this?"),
   link("Other", "A recipe box without ads", "Just recipes, no life stories. What feature would make you switch?"),
 ];
 
@@ -340,4 +471,4 @@ const SPAM_MESSAGES = [
   ["startup-ideas", "Click here for 10000 followers in one night, guaranteed"],
 ];
 
-module.exports = { DEMO_PASSWORD, USERS, PROJECTS, GOOD, IMPROVE, NEXT, ROOMS, CHATS, SPAM_REVIEW, SPAM_MESSAGES };
+module.exports = { DEMO_PASSWORD, USERS, PROFILES, FOR_SALE, PRIVATE_TITLES, CONNECTIONS, THREADS, PROJECTS, GOOD, IMPROVE, NEXT, ROOMS, CHATS, SPAM_REVIEW, SPAM_MESSAGES };
