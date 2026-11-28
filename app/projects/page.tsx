@@ -15,6 +15,7 @@ import {
   Eye,
   EyeOff,
   Tag,
+  CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { CATEGORIES, CURRENCIES, FREE_MAX_MB, PRO_MAX_MB } from "@/lib/helpers";
@@ -36,9 +37,16 @@ const ACCEPT: Record<string, string> = {
 };
 
 /* ---------------------------------------------------------------- */
-function NewProject({ initialType, defaultField }: { initialType: string; defaultField?: string }) {
+function NewProject({
+  initialType,
+  defaultField,
+  onUploaded,
+}: {
+  initialType: string;
+  defaultField?: string;
+  onUploaded: (p: { id: string; title: string; visibility: string }) => void;
+}) {
   const { user, userProfile, toast } = useAuth();
-  const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [type, setType] = useState(TYPES.some((t) => t.id === initialType) ? initialType : "link");
@@ -103,7 +111,8 @@ function NewProject({ initialType, defaultField }: { initialType: string; defaul
 
       const created = await upload<{ id: string }>("/projects", form, needsFile ? setProgress : undefined);
       toast(visibility === "private" ? "Saved. Only you can see it." : "Project published.", "success");
-      router.push(`/project/${created.id}`);
+      // The project page is hidden for now (lib/features.ts), so confirm here instead.
+      onUploaded({ id: created.id, title: title.trim(), visibility });
     } catch (err: any) {
       console.error(err);
       setError(err?.message || "Upload failed. Try again.");
@@ -348,26 +357,49 @@ function NewProject({ initialType, defaultField }: { initialType: string; defaul
 
 
 /* ---------------------------------------------------------------- */
-/** /projects is the upload page. Managing your projects lives on /profile. */
+/** /projects is the upload page. */
 function ProjectsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, userProfile, loading } = useAuth();
   const tab = searchParams.get("tab");
+  const [uploaded, setUploaded] = useState<{ id: string; title: string; visibility: string } | null>(null);
+  const [round, setRound] = useState(0); // remounts the form for "Upload another"
 
   useEffect(() => {
-    if (tab && tab !== "new") router.replace(tab === "chat" ? "/rooms" : "/profile");
+    if (tab && tab !== "new") router.replace("/projects?tab=new");
   }, [tab, router]);
 
-  if (!user) return <Gate message={loading ? "" : "Log in or create an account to share a project."} />;
+  if (!user) return <Gate message={loading ? "" : "Log in or create an account to upload a project."} />;
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex justify-center">
       <div className="w-full max-w-3xl">
-        <NewProject
-          key={searchParams.get("type") || "link"}
-          initialType={searchParams.get("type") || "link"}
-          defaultField={userProfile?.field}
-        />
+        {uploaded ? (
+          <div className="card p-8 sm:p-10 text-center fade-up">
+            <CheckCircle2 className="w-12 h-12 text-acid mx-auto mb-4" />
+            <h1 className="text-2xl sm:text-3xl font-black mb-2">Project uploaded</h1>
+            <p className="text-fog mb-1">&quot;{uploaded.title}&quot;</p>
+            <p className="text-sm text-fog mb-8">
+              {uploaded.visibility === "private" ? "Saved privately: only you can see it." : "It's public."}
+            </p>
+            <button
+              onClick={() => {
+                setUploaded(null);
+                setRound((r) => r + 1);
+              }}
+              className="btn btn-acid"
+            >
+              Upload another
+            </button>
+          </div>
+        ) : (
+          <NewProject
+            key={`${searchParams.get("type") || "link"}-${round}`}
+            initialType={searchParams.get("type") || "link"}
+            defaultField={userProfile?.field}
+            onUploaded={setUploaded}
+          />
+        )}
       </div>
     </div>
   );

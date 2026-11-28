@@ -10,14 +10,11 @@ import { displayName } from "@/lib/helpers";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 
-const LINKS = [
-  { href: "/feed", label: "Explore" },
-  { href: "/network", label: "Network" },
-  { href: "/messages", label: "Messages" },
-  { href: "/rooms", label: "Rooms" },
-  { href: "/about", label: "How it works" },
-];
-
+/**
+ * Only the live modules are linked (see lib/features.ts): account (sign up / log in) and
+ * uploading a project. Explore, Network, Messages, Rooms, Profile etc. come back here
+ * when they're switched on again; the full navbar is on the `ex-master-ui` branch.
+ */
 export default function Navbar() {
   const { user, userProfile, logout, openAuth, loading } = useAuth();
   const pathname = usePathname();
@@ -25,56 +22,28 @@ export default function Navbar() {
 
   useEffect(() => setOpen(false), [pathname]);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
-
   return (
     <header className="sticky top-0 z-50 bg-ink/80 backdrop-blur-xl border-b border-line">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-8 min-w-0">
-          <Logo />
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main">
-            {LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                  isActive(l.href)
-                    ? "text-acid bg-acid/10"
-                    : "text-fog hover:text-paper hover:bg-panel-2"
-                }`}
-              >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <Logo />
 
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
           <Link href="/projects?tab=new" className="btn btn-acid hidden sm:inline-flex">
-            <Upload className="w-4 h-4" /> Share project
+            <Upload className="w-4 h-4" /> Upload project
           </Link>
 
           {user ? (
             <>
-              {user.role && user.role !== "user" && (
-                <Link href="/admin" className="hidden sm:inline-flex btn btn-ghost">Admin</Link>
-              )}
-              <Link
-                href="/profile"
-                className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-panel-2"
-                aria-label="Your profile"
-              >
+              <div className="flex items-center gap-2 px-2 py-1" aria-label="Signed in">
                 <Avatar handle={userProfile?.anonymous_handle} size={32} />
                 <div className="hidden md:block leading-tight max-w-36">
                   <div className="mono text-[9px] uppercase tracking-widest text-fog">
-                    {userProfile?.identity_mode === "named" ? "Profile" : "Anonymous"}
+                    {userProfile?.identity_mode === "named" ? "Signed in" : "Anonymous"}
                   </div>
-                  <div className="text-sm font-bold truncate">
-                    {displayName(userProfile) || "…"}
-                  </div>
+                  <div className="text-sm font-bold truncate">{displayName(userProfile) || "…"}</div>
                 </div>
-              </Link>
+              </div>
               <button
                 onClick={logout}
                 aria-label="Log out"
@@ -86,24 +55,18 @@ export default function Navbar() {
           ) : (
             !loading && (
               <>
-                <button
-                  onClick={() => openAuth("login")}
-                  className="hidden sm:inline-flex btn btn-ghost"
-                >
+                <button onClick={() => openAuth("login")} className="hidden sm:inline-flex btn btn-ghost">
                   Log in
                 </button>
-                <button
-                  onClick={() => openAuth("signup")}
-                  className="btn bg-ghost text-white hover:brightness-110"
-                >
-                  Join
+                <button onClick={() => openAuth("signup")} className="btn bg-ghost text-white hover:brightness-110">
+                  Sign up
                 </button>
               </>
             )
           )}
 
           <button
-            className="lg:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
+            className="sm:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
@@ -114,40 +77,17 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="lg:hidden border-t border-line bg-ink fade-up">
+        <div className="sm:hidden border-t border-line bg-ink fade-up">
           <nav className="max-w-7xl mx-auto px-4 py-3 flex flex-col" aria-label="Mobile">
-            {LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={`px-3 py-3 rounded-lg font-semibold ${isActive(l.href) ? "text-acid" : "text-paper"}`}
-              >
-                {l.label}
-              </Link>
-            ))}
             <Link href="/projects?tab=new" className="px-3 py-3 rounded-lg font-semibold text-acid">
-              + Share a project
-            </Link>
-            <Link href="/leaderboard" className="px-3 py-3 rounded-lg font-semibold text-paper">
-              Leaderboard
+              + Upload project
             </Link>
             {user ? (
-              <>
-                <Link href="/profile" className="px-3 py-3 rounded-lg font-semibold">
-                  Profile
-                </Link>
-                <button
-                  onClick={logout}
-                  className="px-3 py-3 rounded-lg font-semibold text-left text-alert"
-                >
-                  Log out
-                </button>
-              </>
+              <button onClick={logout} className="px-3 py-3 rounded-lg font-semibold text-left text-alert">
+                Log out
+              </button>
             ) : (
-              <button
-                onClick={() => openAuth("login")}
-                className="px-3 py-3 rounded-lg font-semibold text-left"
-              >
+              <button onClick={() => openAuth("login")} className="px-3 py-3 rounded-lg font-semibold text-left">
                 Log in
               </button>
             )}

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import Gate from "@/components/Gate";
 import ProfileForm from "@/components/ProfileForm";
+import { AFTER_AUTH_PATH } from "@/lib/features";
 
 export default function OnboardingPage() {
   const { user } = useAuth();
@@ -17,7 +18,7 @@ export default function OnboardingPage() {
       <p className="text-fog mb-10 max-w-2xl">
         Tell people what you do so the right ones find your projects. Show your name or stay anonymous: it&apos;s your call, and you can change it later.
       </p>
-      <ProfileForm submitLabel="Save and continue" onSaved={() => router.push("/profile")} />
+      <ProfileForm submitLabel="Save and continue" onSaved={() => router.push(AFTER_AUTH_PATH)} />
     </div>
   );
 }
