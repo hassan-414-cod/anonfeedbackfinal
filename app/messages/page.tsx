@@ -180,7 +180,7 @@ function MessagesContent() {
                       }`}
                     >
                       {m.text}
-                      <div className={`mono text-[9px] mt-1 ${m.is_mine ? "text-on-acid/60" : "text-fog"}`}>{timeAgo(m.created_at)}</div>
+                      <div className={`mono text-[9px] mt-1 ${m.is_mine ? "text-on-acid/70" : "text-fog"}`}>{timeAgo(m.created_at)}</div>
                     </div>
                   </div>
                 ))}
