@@ -31,9 +31,12 @@ router.get("/reports", async (req, res) => {
               WHEN 'message'  THEN (SELECT left(body, 300) FROM room_messages WHERE id::text = r.target_id)
             END AS preview,
             CASE r.target_type
-              WHEN 'project'  THEN (SELECT pr.handle FROM projects p JOIN profiles pr ON pr.account_id = p.owner_id WHERE p.id::text = r.target_id)
-              WHEN 'feedback' THEN (SELECT pr.handle FROM feedback f JOIN profiles pr ON pr.account_id = f.reviewer_id WHERE f.id::text = r.target_id)
-              WHEN 'message'  THEN (SELECT pr.handle FROM room_messages m JOIN profiles pr ON pr.account_id = m.author_id WHERE m.id::text = r.target_id)
+              WHEN 'project'  THEN (SELECT CASE WHEN p.anonymous THEN 'Anonymous #' || pr.anon_no ELSE COALESCE(pr.display_name, pr.handle) END
+                                    FROM projects p JOIN profiles pr ON pr.account_id = p.owner_id WHERE p.id::text = r.target_id)
+              WHEN 'feedback' THEN (SELECT CASE WHEN f.anonymous THEN 'Anonymous #' || pr.anon_no ELSE COALESCE(pr.display_name, pr.handle) END
+                                    FROM feedback f JOIN profiles pr ON pr.account_id = f.reviewer_id WHERE f.id::text = r.target_id)
+              WHEN 'message'  THEN (SELECT CASE WHEN m.anonymous THEN 'Anonymous #' || pr.anon_no ELSE COALESCE(pr.display_name, pr.handle) END
+                                    FROM room_messages m JOIN profiles pr ON pr.account_id = m.author_id WHERE m.id::text = r.target_id)
             END AS author_handle
        FROM reports r
       WHERE r.status = ?::report_status

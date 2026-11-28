@@ -21,8 +21,7 @@ router.get("/", requireUser, async (req, res) => {
         .whereILike("pr.handle", like)
         .orWhereILike("pr.headline", like)
         .orWhereILike("pr.company", like)
-        // a hidden name must not be searchable
-        .orWhere((n) => n.where("pr.identity_mode", "named").whereILike("pr.display_name", like)),
+        .orWhereILike("pr.display_name", like),
     );
   }
   const rows = await query.orderBy("pr.reviewer_score", "desc").orderBy("pr.created_at", "asc").limit(100);
@@ -33,8 +32,10 @@ router.get("/:handle", async (req, res) => {
   const row = await findByHandle(req.params.handle, req.user);
   if (!row) throw new ApiError(404, "not_found", "No one with that handle.");
   const query = projectBase().where("p.owner_id", row.account_id).orderBy("p.created_at", "desc");
-  // Private and moderated projects are only listed to their owner.
-  if (req.user?.id !== row.account_id) query.where("p.visibility", "public").whereNull("p.hidden_at");
+  // Private, moderated and anonymous projects are only listed to their owner (while not anonymous:
+  // an anonymous session sees the profile the way a stranger does).
+  const own = req.user?.id === row.account_id && !req.user.anonymous;
+  if (!own) query.where("p.visibility", "public").whereNull("p.hidden_at").where("p.anonymous", false);
   res.json({ person: personJson(row, req.user), projects: await projectList(await query, req.user) });
 });
 

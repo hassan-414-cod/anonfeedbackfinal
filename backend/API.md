@@ -7,12 +7,16 @@ Next.js origin, which proxies to Express. Auth is an httpOnly session cookie. Re
 ## Auth
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/signup` | email, password → creates account + profile (random handle) |
-| POST | `/auth/login` | rate-limited, lockout after N failures |
+| POST | `/auth/signup` | name, email, password → creates the account (does not log in) |
+| POST | `/auth/login` | email, password, `anonymous`, `remember`; rate-limited |
 | POST | `/auth/logout` | |
 | POST | `/auth/password-reset` | sends email with token |
 | POST | `/auth/password-reset/confirm` | token + new password |
 | POST | `/auth/verify-email` | |
+
+An anonymous session posts as `Anonymous #1234` (one fixed number per account). Each project, review and
+chat message stores how it was posted, so it never changes later. Network, Messages and profile edits need a
+named session, and anonymous posts never appear on, or add score to, the named profile.
 
 ## Me / profiles
 | Method | Path | Notes |

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Loader2 } from "lucide-react";
-import { authMessage } from "@/lib/helpers";
+import { EyeOff, Loader2 } from "lucide-react";
+import { authMessage, displayName } from "@/lib/helpers";
 import { useAuth } from "@/lib/auth-context";
+import PasswordInput from "./PasswordInput";
 
 export default function AuthForm({
   mode,
@@ -14,32 +14,52 @@ export default function AuthForm({
 }: {
   mode: "login" | "signup";
   onModeChange: (m: "login" | "signup") => void;
+  /** Called after a successful log in. Signing up leads to the log in form instead. */
   onDone: () => void;
 }) {
   const { toast, refreshProfile } = useAuth();
-  const router = useRouter();
   const isLogin = mode === "login";
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<"named" | "anonymous" | null>(null);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // The email is kept when switching between the two forms; passwords are not.
+  useEffect(() => {
+    setPassword("");
+    setConfirm("");
     setError("");
-    setLoading(true);
+  }, [mode]);
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    // Which button was pressed (Enter presses the first one: a normal log in).
+    const anonymous = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "anonymous";
+    setError("");
+    if (!isLogin && password !== confirm) {
+      setError("The two passwords don't match.");
+      return;
+    }
+
+    setLoading(anonymous ? "anonymous" : "named");
     try {
-      await api(isLogin ? "/auth/login" : "/auth/signup", {
-        json: { email, password },
-      });
-      await refreshProfile();
-      toast(isLogin ? "Welcome back." : "Account created. Now set up your profile.", "success");
-      onDone();
-      if (!isLogin) router.push("/onboarding");
+      if (isLogin) {
+        const { profile } = await api("/auth/login", { json: { email, password, remember, anonymous } });
+        await refreshProfile();
+        toast(`Logged in as ${displayName(profile)}.`, "success");
+        onDone();
+      } else {
+        await api("/auth/signup", { json: { name, email, password } });
+        toast("Account created. Log in to continue.", "success");
+        onModeChange("login");
+      }
     } catch (err: any) {
       setError(authMessage(err));
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   };
 
@@ -57,6 +77,8 @@ export default function AuthForm({
     }
   };
 
+  const spinner = <Loader2 className="h-5 w-5 animate-spin" />;
+
   return (
     <>
       {error && (
@@ -68,6 +90,22 @@ export default function AuthForm({
         </div>
       )}
       <form onSubmit={submit} className="space-y-4">
+        {!isLogin && (
+          <div>
+            <label className="label" htmlFor="auth-name">Name</label>
+            <input
+              id="auth-name"
+              required
+              minLength={2}
+              maxLength={60}
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="field"
+              placeholder="Your name"
+            />
+          </div>
+        )}
         <div>
           <label className="label" htmlFor="auth-email">
             Email {!isLogin && <span className="normal-case">(never shown)</span>}
@@ -83,41 +121,55 @@ export default function AuthForm({
             placeholder="you@example.com"
           />
         </div>
-        <div>
-          <label className="label" htmlFor="auth-password">
-            Password
-          </label>
-          <input
-            id="auth-password"
-            required
-            minLength={6}
-            type="password"
-            autoComplete={isLogin ? "current-password" : "new-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="field"
-            placeholder="••••••••"
+        <PasswordInput
+          id="auth-password"
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          autoComplete={isLogin ? "current-password" : "new-password"}
+        />
+        {!isLogin && (
+          <PasswordInput
+            id="auth-confirm"
+            label="Confirm password"
+            value={confirm}
+            onChange={setConfirm}
+            autoComplete="new-password"
           />
-        </div>
-        <button disabled={loading} className="btn btn-acid w-full h-12">
-          {loading ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : isLogin ? (
-            "Sign in"
-          ) : (
-            "Create account"
-          )}
-        </button>
+        )}
+
+        {isLogin ? (
+          <>
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--color-acid)]"
+                />
+                Remember me
+              </label>
+              <button type="button" onClick={reset} className="text-xs text-fog hover:text-paper underline">
+                Forgot password?
+              </button>
+            </div>
+            <button type="submit" value="named" disabled={!!loading} className="btn btn-acid w-full h-12">
+              {loading === "named" ? spinner : "Log in"}
+            </button>
+            <button type="submit" value="anonymous" disabled={!!loading || !email || !password} className="btn btn-ghost w-full h-12">
+              {loading === "anonymous" ? spinner : (<><EyeOff className="w-4 h-4" /> Join as anonymous</>)}
+            </button>
+            <p className="text-xs text-fog text-center">
+              Anonymous shows only your anonymous number. Your name and email stay hidden.
+            </p>
+          </>
+        ) : (
+          <button type="submit" disabled={!!loading} className="btn btn-acid w-full h-12">
+            {loading ? spinner : "Sign up"}
+          </button>
+        )}
       </form>
-      {isLogin && (
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-3 w-full text-center text-xs text-fog hover:text-paper underline"
-        >
-          Forgot password?
-        </button>
-      )}
       <div className="mt-6 text-center text-sm text-fog">
         {isLogin ? "New here?" : "Already have an account?"}{" "}
         <button

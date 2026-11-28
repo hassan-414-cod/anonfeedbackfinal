@@ -6,10 +6,12 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { authMessage } from "@/lib/helpers";
+import PasswordInput from "@/components/PasswordInput";
 
 function ResetForm() {
   const token = useSearchParams().get("token") || "";
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -17,6 +19,7 @@ function ResetForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (password !== confirm) return setError("The two passwords don't match.");
     setLoading(true);
     try {
       await api("/auth/password-reset/confirm", { json: { token, password } });
@@ -40,19 +43,8 @@ function ResetForm() {
         ) : (
           <form onSubmit={submit} className="space-y-4 mt-6">
             {error && <div role="alert" className="bg-alert/10 border border-alert/40 text-alert p-3 rounded-lg text-sm">{error}</div>}
-            <div>
-              <label className="label" htmlFor="new-password">Password</label>
-              <input
-                id="new-password"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="field"
-                autoComplete="new-password"
-              />
-            </div>
+            <PasswordInput id="new-password" label="New password" value={password} onChange={setPassword} autoComplete="new-password" />
+            <PasswordInput id="confirm-password" label="Confirm password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
             <button disabled={loading || !token} className="btn btn-acid w-full h-12">
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Set password"}
             </button>

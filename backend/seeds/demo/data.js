@@ -25,26 +25,26 @@ const USERS = [
   ["maria", "PixelFox#9318", "inactive", "user"],
 ];
 
-// email name: [real name or null (stays anonymous), field, designation, company, bio]
+// email name: [name, field, designation, company, bio]
 const PROFILES = {
-  demo: [null, "Business & Startups", "Founder", null, "Building things on the side. Here for honest takes."],
-  admin: [null, "Technology & IT", "Platform admin", null, "Keeping the place clean."],
-  moderator: [null, "Media & Content", "Community moderator", null, "Report it and I will look."],
+  demo: ["Demo User", "Business & Startups", "Founder", null, "Building things on the side. Here for honest takes."],
+  admin: ["Site Admin", "Technology & IT", "Platform admin", null, "Keeping the place clean."],
+  moderator: ["Site Moderator", "Media & Content", "Community moderator", null, "Report it and I will look."],
   sara: ["Sara Malik", "Finance & Accounting", "Financial Analyst", "Northbridge Capital", "FP&A and startup finance. Happy to review your numbers."],
-  bilal: [null, "Logistics & Supply Chain", "Operations Lead", null, "Warehouse operations, last-mile delivery and route planning."],
+  bilal: ["Bilal Khan", "Logistics & Supply Chain", "Operations Lead", null, "Warehouse operations, last-mile delivery and route planning."],
   hina: ["Hina Raza", "Design & Creative", "Product Designer", "Freelance", "UI and UX for fintech and health apps."],
   omar: ["Omar Siddiqui", "Software Development", "Full-stack Engineer", "Tecnova", "React, Node and Postgres. I will read your code."],
-  ayesha: [null, "Marketing & Sales", "Growth Marketer", null, "Paid ads, funnels and landing pages that convert."],
-  zain: [null, "Data & AI", "ML Engineer", null, "Forecasting and recommender systems."],
+  ayesha: ["Ayesha Tariq", "Marketing & Sales", "Growth Marketer", null, "Paid ads, funnels and landing pages that convert."],
+  zain: ["Zain Abbas", "Data & AI", "ML Engineer", null, "Forecasting and recommender systems."],
   mina: ["Mina Farooq", "Healthcare", "Clinic Manager", "CityCare", "Patient flow and scheduling."],
-  farhan: [null, "Engineering", "Civil Engineer", null, "Site planning and cost estimates."],
+  farhan: ["Farhan Sheikh", "Engineering", "Civil Engineer", null, "Site planning and cost estimates."],
   noor: ["Noor Ahmed", "Education", "Lecturer", "Metro College", "Course design and assessment."],
-  usman: [null, "Real Estate", "Property Consultant", null, "Rental yields and small developments."],
+  usman: ["Usman Qureshi", "Real Estate", "Property Consultant", null, "Rental yields and small developments."],
   leena: ["Leena Shah", "Legal", "Corporate Lawyer", "Shah & Partners", "Contracts, privacy and founder agreements."],
-  danish: [null, "Research & Science", "PhD Student", null, "Experiment design and statistics."],
-  iqra: [null, "Media & Content", "Writer", null, "Scripts, newsletters and editing."],
+  danish: ["Danish Mirza", "Research & Science", "PhD Student", null, "Experiment design and statistics."],
+  iqra: ["Iqra Javed", "Media & Content", "Writer", null, "Scripts, newsletters and editing."],
   hamza: ["Hamza Ali", "Business & Startups", "Product Manager", "Loop Labs", "Pricing, discovery and roadmaps."],
-  maria: [null, "Technology & IT", "IT Support Lead", null, "Help desks and internal tools."],
+  maria: ["Maria Joseph", "Technology & IT", "IT Support Lead", null, "Help desks and internal tools."],
 };
 
 // title (prefix): [price or null for "on request", currency]

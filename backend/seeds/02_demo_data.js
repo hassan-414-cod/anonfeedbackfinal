@@ -85,7 +85,7 @@ exports.seed = async (knex) => {
   await knex.transaction(async (trx) => {
     /* ---------------------------------------------------------- users */
     const users = [];
-    for (const [name, handle, plan, role] of data.USERS) {
+    for (const [i, [name, handle, plan, role]] of data.USERS.entries()) {
       const created_at = ago(between(70 * 24, 130 * 24));
       const [{ id }] = await trx("accounts")
         .insert({ email: name + DOMAIN, password_hash, role, email_verified: true, created_at })
@@ -93,7 +93,7 @@ exports.seed = async (knex) => {
       const [display_name, field, headline, company, bio] = data.PROFILES[name];
       await trx("profiles").insert({
         account_id: id, handle, subscription_status: plan, created_at, onboarded: true,
-        identity_mode: display_name ? "named" : "anonymous", display_name, field, headline, company, bio,
+        anon_no: 1350 + i * 137, display_name, field, headline, company, bio,
       });
       users.push({ id, name, plan });
     }
@@ -117,6 +117,7 @@ exports.seed = async (knex) => {
       const [{ id }] = await trx("projects")
         .insert({
           owner_id: owner.id,
+          anonymous: position % 4 === 1, // posted while "joined as anonymous"
           title: p.title,
           category: p.category,
           description: p.description,
@@ -159,6 +160,7 @@ exports.seed = async (knex) => {
         reviews.push({
           project_id: project.id,
           reviewer_id: reviewer.id,
+          anonymous: random() < 0.3,
           vote,
           whats_good: written && (vote === "up" || random() > 0.5) ? pick(data.GOOD) : "",
           whats_improvable: written ? pick(data.IMPROVE) : "",
@@ -171,7 +173,7 @@ exports.seed = async (knex) => {
     // Spam to moderate, on the newest project the demo user doesn't own.
     const target = projects.find((p) => p.owner !== demo && !p.hidden);
     const spammer = users.find((u) => u !== demo && u !== target.owner && !reviews.some((r) => r.project_id === target.id && r.reviewer_id === u.id));
-    reviews.push({ project_id: target.id, reviewer_id: spammer.id, vote: "down", whats_good: "", whats_improvable: data.SPAM_REVIEW, suggested_next_step: "", created_at: ago(1), helpful: false });
+    reviews.push({ anonymous: true, project_id: target.id, reviewer_id: spammer.id, vote: "down", whats_good: "", whats_improvable: data.SPAM_REVIEW, suggested_next_step: "", created_at: ago(1), helpful: false });
 
     reviews.sort((a, b) => a.created_at - b.created_at);
     let spamReviewId;
@@ -196,11 +198,11 @@ exports.seed = async (knex) => {
         at += between(2, 90) * 60 * 1000;
         const author = pick([...others, demo].filter((u) => u !== last));
         last = author;
-        messages.push({ room_id, author_id: author.id, body, created_at: new Date(Math.min(at, now - 60 * 1000)) });
+        messages.push({ room_id, author_id: author.id, anonymous: random() < 0.3, body, created_at: new Date(Math.min(at, now - 60 * 1000)) });
       }
     }
     for (const [room_id, body] of data.SPAM_MESSAGES) {
-      messages.push({ room_id, author_id: spammer.id, body, created_at: new Date(now - 30 * 1000) });
+      messages.push({ room_id, author_id: spammer.id, anonymous: true, body, created_at: new Date(now - 30 * 1000) });
     }
     messages.sort((a, b) => a.created_at - b.created_at);
     const spamIds = [];

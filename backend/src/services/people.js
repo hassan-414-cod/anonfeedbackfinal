@@ -7,10 +7,11 @@ const peopleBase = (viewer) =>
   db("profiles as pr")
     .join("accounts as a", "a.id", "pr.account_id")
     .select(
-      "pr.account_id", "pr.handle", "pr.identity_mode", "pr.display_name", "pr.field", "pr.headline",
+      "pr.account_id", "pr.handle", "pr.display_name", "pr.field", "pr.headline",
       "pr.company", "pr.bio", "pr.builder_score", "pr.reviewer_score", "pr.created_at",
       db.raw(`(SELECT count(*)::int FROM projects p
-                WHERE p.owner_id = pr.account_id AND p.visibility = 'public' AND p.hidden_at IS NULL) AS projects_count`),
+                WHERE p.owner_id = pr.account_id AND p.visibility = 'public' AND p.hidden_at IS NULL
+                  AND NOT p.anonymous) AS projects_count`),
       db.raw(`(SELECT count(*)::int FROM connections c
                 WHERE c.status = 'accepted' AND pr.account_id IN (c.requester_id, c.addressee_id)) AS connections_count`),
       db.raw(
@@ -20,7 +21,7 @@ const peopleBase = (viewer) =>
             FROM connections c
            WHERE (c.requester_id = ?::uuid AND c.addressee_id = pr.account_id)
               OR (c.addressee_id = ?::uuid AND c.requester_id = pr.account_id)) AS connection_status`,
-        Array(3).fill(viewer?.id ?? null),
+        Array(3).fill(viewer && !viewer.anonymous ? viewer.id : null),
       ),
     );
 
@@ -29,8 +30,8 @@ function personJson(r, viewer) {
   return {
     handle: r.handle,
     anonymous_handle: r.handle,
-    identity_mode: r.identity_mode,
-    display_name: r.identity_mode === "named" ? r.display_name : null,
+    identity_mode: r.display_name ? "named" : "anonymous",
+    display_name: r.display_name,
     field: r.field,
     headline: r.headline,
     company: r.company,

@@ -39,7 +39,7 @@ export default function Navbar() {
                 <Avatar handle={userProfile?.anonymous_handle} size={32} />
                 <div className="hidden md:block leading-tight max-w-36">
                   <div className="mono text-[9px] uppercase tracking-widest text-fog">
-                    {userProfile?.identity_mode === "named" ? "Signed in" : "Anonymous"}
+                    {userProfile?.anonymous ? "Joined as" : "Signed in"}
                   </div>
                   <div className="text-sm font-bold truncate">{displayName(userProfile) || "…"}</div>
                 </div>

@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await api("/auth/logout", { method: "POST" });
     setUser(null);
     setUserProfile(null);
-    toast("Logged out. You're a ghost again.", "info");
+    toast("Logged out.", "info");
   };
 
   const openAuth = (mode: AuthMode = "signup") =>

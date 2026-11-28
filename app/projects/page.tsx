@@ -18,7 +18,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { CATEGORIES, CURRENCIES, FREE_MAX_MB, PRO_MAX_MB } from "@/lib/helpers";
+import { CATEGORIES, CURRENCIES, FREE_MAX_MB, PRO_MAX_MB, displayName } from "@/lib/helpers";
 import Gate from "@/components/Gate";
 
 
@@ -124,7 +124,10 @@ function NewProject({
   return (
     <div className="fade-up max-w-3xl">
       <h1 className="text-3xl font-black tracking-tight mb-1">Share a project</h1>
-      <p className="text-fog mb-8">Any field: a finance model, a logistics plan, a design, an idea, code. Real people will tell you what they think.</p>
+      <p className="text-fog mb-4">Any field: a finance model, a logistics plan, a design, an idea, code. Real people will tell you what they think.</p>
+      <p className="chip mb-8 !normal-case">
+        Posting as <span className="font-bold text-paper">{displayName(userProfile)}</span>
+      </p>
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 mb-8">
         {TYPES.map((pt) => {
@@ -380,7 +383,8 @@ function ProjectsContent() {
             <h1 className="text-2xl sm:text-3xl font-black mb-2">Project uploaded</h1>
             <p className="text-fog mb-1">&quot;{uploaded.title}&quot;</p>
             <p className="text-sm text-fog mb-8">
-              {uploaded.visibility === "private" ? "Saved privately: only you can see it." : "It's public."}
+              {uploaded.visibility === "private" ? "Saved privately: only you can see it." : "It's public."} Posted as{" "}
+              <span className="font-bold text-paper">{displayName(userProfile)}</span>.
             </p>
             <button
               onClick={() => {

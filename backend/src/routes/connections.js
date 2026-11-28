@@ -2,11 +2,11 @@ const { Router } = require("express");
 const db = require("../db");
 const { ApiError } = require("../utils/errors");
 const { rateLimit } = require("../utils/rateLimit");
-const { requireUser } = require("../middleware/auth");
+const { requireNamed } = require("../middleware/auth");
 const { peopleByIds, personJson, findByHandle } = require("../services/people");
 
 const router = Router();
-router.use(requireUser);
+router.use(requireNamed);
 
 router.get("/", async (req, res) => {
   const me = req.user.id;

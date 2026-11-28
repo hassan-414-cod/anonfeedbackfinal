@@ -105,6 +105,7 @@ router.post("/", requireUser, uploadFile, async (req, res) => {
       const [project] = await trx("projects")
         .insert({
           owner_id: req.user.id,
+          anonymous: req.user.anonymous,
           title: input.title,
           category: input.category,
           description: input.description,
@@ -266,6 +267,7 @@ router.post("/:id/feedback", requireUser, async (req, res) => {
       .insert({
         project_id: req.params.id,
         reviewer_id: req.user.id,
+        anonymous: req.user.anonymous,
         vote: input.vote,
         whats_good: input.whats_good,
         whats_improvable: input.whats_improvable,
