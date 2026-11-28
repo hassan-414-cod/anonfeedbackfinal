@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 import { authMessage } from "@/lib/helpers";
@@ -16,6 +17,7 @@ export default function AuthForm({
   onDone: () => void;
 }) {
   const { toast, refreshProfile } = useAuth();
+  const router = useRouter();
   const isLogin = mode === "login";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,12 +29,13 @@ export default function AuthForm({
     setError("");
     setLoading(true);
     try {
-      const res = await api<{ profile: { anonymous_handle: string } }>(isLogin ? "/auth/login" : "/auth/signup", {
+      await api(isLogin ? "/auth/login" : "/auth/signup", {
         json: { email, password },
       });
       await refreshProfile();
-      toast(isLogin ? "Welcome back." : `Mask on. You are ${res.profile.anonymous_handle}.`, "success");
+      toast(isLogin ? "Welcome back." : "Account created. Now set up your profile.", "success");
       onDone();
+      if (!isLogin) router.push("/onboarding");
     } catch (err: any) {
       setError(authMessage(err));
     } finally {
@@ -102,7 +105,7 @@ export default function AuthForm({
           ) : isLogin ? (
             "Sign in"
           ) : (
-            "Get my anonymous identity"
+            "Create account"
           )}
         </button>
       </form>
@@ -122,7 +125,7 @@ export default function AuthForm({
           onClick={() => onModeChange(isLogin ? "signup" : "login")}
           className="text-acid font-bold hover:underline"
         >
-          {isLogin ? "Join anonymously" : "Log in"}
+          {isLogin ? "Create an account" : "Log in"}
         </button>
       </div>
     </>

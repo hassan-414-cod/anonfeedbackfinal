@@ -1,45 +1,25 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, upload } from "@/lib/api";
+import { upload } from "@/lib/api";
 import {
-  PlusCircle,
-  MessageSquare,
-  Clock,
-  Folder,
   Link as LinkIcon,
   FileText,
   Code,
   Video,
   Image as ImageIcon,
   Upload,
-  ArrowRight,
   Loader2,
-  Trash2,
   X,
-  ArrowBigUp,
-  ArrowBigDown,
+  Eye,
+  EyeOff,
+  Tag,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import {
-  CATEGORIES,
-  FREE_MAX_MB,
-  FREE_MAX_UPLOADS,
-  PRO_MAX_MB,
-  timeAgo,
-  toMillis,
-} from "@/lib/helpers";
+import { CATEGORIES, CURRENCIES, FREE_MAX_MB, PRO_MAX_MB } from "@/lib/helpers";
 import Gate from "@/components/Gate";
-import { ProjectCover } from "@/components/ProjectCard";
 
-const TABS = [
-  { id: "my-projects", label: "My Projects", icon: Folder },
-  { id: "new-project", label: "New Project", icon: PlusCircle },
-  { id: "history", label: "History", icon: Clock },
-  { id: "chat-rooms", label: "Chat Rooms", icon: MessageSquare },
-];
 
 const TYPES = [
   { id: "link", label: "Website Link", icon: LinkIcon },
@@ -55,117 +35,23 @@ const ACCEPT: Record<string, string> = {
   video: "video/*",
 };
 
-function tabFromParam(tab: string | null) {
-  if (tab === "new") return "new-project";
-  if (tab === "chat") return "chat-rooms";
-  return TABS.some((t) => t.id === tab) ? (tab as string) : "my-projects";
-}
-
 /* ---------------------------------------------------------------- */
-function MyProjects({ onNew }: { onNew: () => void }) {
-  const { user, toast } = useAuth();
-  const [projects, setProjects] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { projects } = await api("/me/projects");
-      setProjects(projects);
-    } catch (e) {
-      console.error(e);
-      toast("Couldn't load your projects.", "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [user, toast]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const remove = async (p: any) => {
-    if (!window.confirm(`Delete "${p.title}"? This can't be undone.`)) return;
-    try {
-      await api(`/projects/${p.id}`, { method: "DELETE" });
-      setProjects((prev) => prev.filter((x) => x.id !== p.id));
-      toast("Project deleted.", "success");
-    } catch (e) {
-      console.error(e);
-      toast("Couldn't delete that project.", "error");
-    }
-  };
-
-  return (
-    <div className="fade-up">
-      <div className="flex justify-between items-end mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight">My Projects</h1>
-          <p className="text-fog mt-1">Manage and view feedback for what you uploaded.</p>
-        </div>
-        <button onClick={onNew} className="btn btn-acid shrink-0">
-          <PlusCircle className="w-4 h-4" /> Upload new
-        </button>
-      </div>
-
-      {loading ? (
-        <div className="py-20 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-acid" />
-        </div>
-      ) : projects.length === 0 ? (
-        <div className="card border-dashed py-16 px-6 text-center">
-          <Folder className="w-10 h-10 text-fog mx-auto mb-3" />
-          <p className="font-bold mb-1">You haven&apos;t uploaded anything yet.</p>
-          <p className="text-fog text-sm mb-5">Post your first project and get anonymous feedback.</p>
-          <button onClick={onNew} className="btn btn-acid">Upload a project</button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {projects.map((p) => (
-            <div key={p.id} className="card overflow-hidden flex flex-col">
-              <Link href={`/project/${p.id}`}>
-                <ProjectCover project={p} className="h-32" />
-              </Link>
-              <div className="p-5 flex flex-col flex-grow">
-                <Link href={`/project/${p.id}`} className="font-bold text-lg hover:text-acid line-clamp-1">
-                  {p.title}
-                </Link>
-                <p className="text-sm text-fog line-clamp-2 mt-1 mb-4 flex-grow">{p.description}</p>
-                <div className="flex justify-between items-center pt-3 border-t border-line text-xs">
-                  <span className="font-bold text-acid">
-                    {p.feedback_count || 0} review{(p.feedback_count || 0) === 1 ? "" : "s"}
-                  </span>
-                  <span className="mono text-fog">{timeAgo(p.created_at)}</span>
-                  <button
-                    onClick={() => remove(p)}
-                    aria-label={`Delete ${p.title}`}
-                    className="text-fog hover:text-alert p-1"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ---------------------------------------------------------------- */
-function NewProject({ initialType }: { initialType: string }) {
+function NewProject({ initialType, defaultField }: { initialType: string; defaultField?: string }) {
   const { user, userProfile, toast } = useAuth();
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [type, setType] = useState(TYPES.some((t) => t.id === initialType) ? initialType : "link");
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(defaultField && CATEGORIES.includes(defaultField) ? defaultField : CATEGORIES[0]);
   const [url, setUrl] = useState("");
   const [code, setCode] = useState("");
   const [description, setDescription] = useState("");
   const [permission, setPermission] = useState("view_only");
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [forSale, setForSale] = useState(false);
+  const [price, setPrice] = useState("");
+  const [currency, setCurrency] = useState("USD");
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -205,12 +91,18 @@ function NewProject({ initialType }: { initialType: string }) {
       form.set("description", description.trim());
       form.set("type", type);
       form.set("permission", permission);
+      form.set("visibility", visibility);
+      form.set("for_sale", String(forSale));
+      if (forSale) {
+        if (price) form.set("price", price);
+        form.set("currency", currency);
+      }
       if (type === "link") form.set("url", url.trim());
       if (type === "code") form.set("code", code);
       if (needsFile && file) form.set("file", file);
 
       const created = await upload<{ id: string }>("/projects", form, needsFile ? setProgress : undefined);
-      toast("Project published anonymously.", "success");
+      toast(visibility === "private" ? "Saved. Only you can see it." : "Project published.", "success");
       router.push(`/project/${created.id}`);
     } catch (err: any) {
       console.error(err);
@@ -222,8 +114,8 @@ function NewProject({ initialType }: { initialType: string }) {
 
   return (
     <div className="fade-up max-w-3xl">
-      <h1 className="text-3xl font-black tracking-tight mb-1">Upload a project</h1>
-      <p className="text-fog mb-8">Pick a type, describe what you want torn apart, publish under your mask.</p>
+      <h1 className="text-3xl font-black tracking-tight mb-1">Share a project</h1>
+      <p className="text-fog mb-8">Any field: a finance model, a logistics plan, a design, an idea, code. Real people will tell you what they think.</p>
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 mb-8">
         {TYPES.map((pt) => {
@@ -269,11 +161,11 @@ function NewProject({ initialType }: { initialType: string }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="field"
-              placeholder="E.g. New landing page design"
+              placeholder="E.g. Cash-flow model for a bakery"
             />
           </div>
           <div>
-            <label className="label" htmlFor="p-cat">Category</label>
+            <label className="label" htmlFor="p-cat">Field</label>
             <select id="p-cat" value={category} onChange={(e) => setCategory(e.target.value)} className="field">
               {CATEGORIES.map((c) => (
                 <option key={c}>{c}</option>
@@ -293,7 +185,7 @@ function NewProject({ initialType }: { initialType: string }) {
                 type="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="field pl-11"
+                className="field !pl-11"
                 placeholder="https://…"
               />
             </div>
@@ -390,8 +282,51 @@ function NewProject({ initialType }: { initialType: string }) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="field"
-            placeholder="I'm unsure about the colour scheme and the copy on the hero section…"
+            placeholder="What it is, and what you'd like people to look at. E.g. are my cost assumptions realistic?"
           />
+        </div>
+
+        <div>
+          <span className="label">Who can see it?</span>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {([
+              { v: "public", icon: Eye, t: "Everyone", d: "Shows in Explore and on your profile." },
+              { v: "private", icon: EyeOff, t: "Only me", d: "Hidden. Make it public whenever you're ready." },
+            ] as const).map((o) => (
+              <button
+                key={o.v}
+                type="button"
+                onClick={() => setVisibility(o.v)}
+                aria-pressed={visibility === o.v}
+                className={`text-left p-4 rounded-xl border transition-all ${visibility === o.v ? "border-acid bg-acid/10" : "border-line bg-panel hover:border-fog"}`}
+              >
+                <o.icon className={`w-5 h-5 mb-2 ${visibility === o.v ? "text-acid" : "text-fog"}`} />
+                <div className="font-bold">{o.t}</div>
+                <div className="text-xs text-fog mt-1">{o.d}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="card p-4">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" checked={forSale} onChange={(e) => setForSale(e.target.checked)} className="mt-1 h-4 w-4 accent-[#c6ff3d]" />
+            <span>
+              <span className="font-bold flex items-center gap-2"><Tag className="w-4 h-4 text-acid" /> I want to sell this project</span>
+              <span className="block text-xs text-fog mt-1">Buyers see a price tag and can message you to agree the details.</span>
+            </span>
+          </label>
+          {forSale && (
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-[10rem]">
+                <label className="label" htmlFor="p-price">Asking price</label>
+                <input id="p-price" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} className="field" placeholder="Leave blank for 'price on request'" />
+              </div>
+              <select aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} className="field !w-28">
+                {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+          )}
         </div>
 
         {progress !== null && (
@@ -404,132 +339,35 @@ function NewProject({ initialType }: { initialType: string }) {
         )}
 
         <button disabled={submitting} className="btn btn-acid h-12 px-8 w-full sm:w-auto">
-          {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Publish anonymously"}
+          {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : visibility === "private" ? "Save privately" : "Publish project"}
         </button>
       </form>
     </div>
   );
 }
 
-/* ---------------------------------------------------------------- */
-function History() {
-  const { user } = useAuth();
-  const [items, setItems] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user) return;
-    (async () => {
-      try {
-        const { feedback } = await api("/me/feedback");
-        setItems(feedback.slice(0, 30));
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [user]);
-
-  return (
-    <div className="fade-up">
-      <h1 className="text-3xl font-black tracking-tight mb-1">History</h1>
-      <p className="text-fog mb-8">Projects you have reviewed.</p>
-      {loading ? (
-        <div className="py-20 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-acid" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="card border-dashed py-16 px-6 text-center">
-          <Clock className="w-10 h-10 text-fog mx-auto mb-3" />
-          <p className="text-fog mb-5">Your history will appear here once you start reviewing.</p>
-          <Link href="/feed" className="btn btn-acid">Find something to review</Link>
-        </div>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((f) => (
-            <li key={f.id}>
-              <Link
-                href={`/project/${f.project_id}`}
-                className="card flex items-center gap-4 p-4 hover:border-acid/60 transition-colors"
-              >
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${f.vote === "up" ? "bg-acid/15 text-acid" : "bg-alert/15 text-alert"}`}>
-                  {f.vote === "up" ? <ArrowBigUp /> : <ArrowBigDown />}
-                </div>
-                <div className="min-w-0 flex-grow">
-                  <div className="font-bold truncate">{f.project_title}</div>
-                  <div className="text-xs text-fog truncate">
-                    {f.has_text ? f.whats_good || f.whats_improvable || f.suggested_next_step : "Voted without text"}
-                  </div>
-                </div>
-                <span className="mono text-[10px] text-fog shrink-0">{timeAgo(f.created_at)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 /* ---------------------------------------------------------------- */
+/** /projects is the upload page. Managing your projects lives on /profile. */
 function ProjectsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, loading } = useAuth();
-  const [activeTab, setActiveTab] = useState(tabFromParam(searchParams.get("tab")));
+  const { user, userProfile, loading } = useAuth();
+  const tab = searchParams.get("tab");
 
   useEffect(() => {
-    setActiveTab(tabFromParam(searchParams.get("tab")));
-  }, [searchParams]);
+    if (tab && tab !== "new") router.replace(tab === "chat" ? "/rooms" : "/profile");
+  }, [tab, router]);
 
-  const go = (id: string) => {
-    if (id === "chat-rooms") {
-      router.push("/rooms");
-      return;
-    }
-    setActiveTab(id);
-    router.replace(`/projects?tab=${id === "new-project" ? "new" : id}`, { scroll: false });
-  };
-
+  if (!user) return <Gate message={loading ? "" : "Log in or create an account to share a project."} />;
   return (
-    <div className="flex flex-col md:flex-row w-full flex-grow">
-      <aside className="md:w-60 shrink-0 md:border-r border-line md:py-8 px-4 md:px-4 pt-4">
-        <div className="hidden md:block px-3 mb-3 label">Dashboard</div>
-        <nav className="flex md:flex-col gap-2 overflow-x-auto scrollbar-hide pb-3 md:pb-0 md:sticky md:top-24" aria-label="Dashboard">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const on = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => go(tab.id)}
-                aria-current={on ? "page" : undefined}
-                className={`flex items-center gap-3 px-4 py-2.5 md:py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all border ${
-                  on
-                    ? "bg-acid/10 text-acid border-acid/40"
-                    : "text-fog border-transparent hover:text-paper hover:bg-panel-2"
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                {tab.label}
-                {tab.id === "chat-rooms" && <ArrowRight className="w-4 h-4 ml-auto hidden md:block" />}
-              </button>
-            );
-          })}
-        </nav>
-      </aside>
-
-      <div className="flex-grow p-4 sm:p-6 md:p-10 min-w-0">
-        {!user ? (
-          <Gate message={loading ? "" : "Log in or join to manage projects and upload new ones."} />
-        ) : activeTab === "new-project" ? (
-          <NewProject key={searchParams.get("type") || "link"} initialType={searchParams.get("type") || "link"} />
-        ) : activeTab === "history" ? (
-          <History />
-        ) : (
-          <MyProjects onNew={() => go("new-project")} />
-        )}
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex justify-center">
+      <div className="w-full max-w-3xl">
+        <NewProject
+          key={searchParams.get("type") || "link"}
+          initialType={searchParams.get("type") || "link"}
+          defaultField={userProfile?.field}
+        />
       </div>
     </div>
   );

@@ -16,15 +16,20 @@ import {
   ArrowBigDown,
   Star,
   X,
+  Heart,
+  Lock,
+  MessageSquare,
+  Tag,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import {
   FREE_REVIEWS_PER_DAY,
   categoryTone,
+  formatPrice,
   timeAgo,
   toMillis,
 } from "@/lib/helpers";
-import Avatar from "@/components/Avatar";
+import { ConnectButton, MessageButton, PersonLink, type ConnectionStatus } from "@/components/PersonBits";
 
 export default function ProjectPage() {
   const params = useParams<{ id: string }>();
@@ -105,7 +110,7 @@ export default function ProjectPage() {
       setWhatsGood("");
       setWhatsImprovable("");
       setSuggestedStep("");
-      toast("Feedback submitted anonymously.", "success");
+      toast("Feedback posted. Thanks for helping.", "success");
     } catch (err) {
       console.error(err);
       setErrorMsg(err instanceof Error ? err.message : "Failed to submit feedback. Please try again.");
@@ -270,9 +275,9 @@ export default function ProjectPage() {
             <span className={`mono text-[10px] uppercase tracking-wider px-2 py-1 rounded-md border ${categoryTone(project.category)}`}>
               {project.category}
             </span>
-            <span className="flex items-center gap-2 mono text-xs text-fog">
-              <Avatar handle={project.owner_handle} size={22} /> {project.owner_handle}
-            </span>
+            {project.visibility === "private" && (
+              <span className="chip text-amber-300 border-amber-400/40"><Lock className="w-3 h-3" /> only you can see this</span>
+            )}
             <span className="mono text-[11px] text-fog">{timeAgo(project.created_at)}</span>
           </div>
 
@@ -305,18 +310,70 @@ export default function ProjectPage() {
             </pre>
           )}
 
-          <div className="flex items-center gap-6 border-t border-dashed border-line pt-6">
-            <div className="flex items-center gap-2 text-acid">
-              <ArrowBigUp className="w-8 h-8" />
-              <span className="text-3xl font-black">{project.upvotes || 0}</span>
+          <div className="flex flex-wrap items-center gap-6 border-t border-dashed border-line pt-6">
+            <div className="flex items-center gap-2 text-pink-300" title="People who liked it">
+              <Heart className="w-6 h-6" />
+              <span className="text-2xl font-black">{project.upvotes || 0}</span>
+              <span className="text-sm text-fog">likes</span>
             </div>
-            <div className="flex items-center gap-2 text-alert">
-              <ArrowBigDown className="w-8 h-8" />
-              <span className="text-3xl font-black">{project.downvotes || 0}</span>
+            <div className="flex items-center gap-2 text-fog" title="People who think it needs work">
+              <ArrowBigDown className="w-6 h-6" />
+              <span className="text-2xl font-black">{project.downvotes || 0}</span>
+              <span className="text-sm">needs work</span>
             </div>
+            <a href="#feedback" className="flex items-center gap-2 text-fog hover:text-paper">
+              <MessageSquare className="w-5 h-5" />
+              <span className="text-2xl font-black text-paper">{feedbacks.length}</span>
+              <span className="text-sm">comments</span>
+            </a>
           </div>
         </div>
       </article>
+
+      {/* who made it, and buying */}
+      <div className={`grid gap-5 mb-12 ${project.for_sale ? "md:grid-cols-2" : ""}`}>
+        <div className="card p-6">
+          <div className="mono text-[10px] uppercase tracking-widest text-fog mb-4">Shared by</div>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <PersonLink person={project.owner || { anonymous_handle: project.owner_handle }} size={48} />
+            {!isOwner && (
+              <div className="flex flex-wrap gap-2">
+                <ConnectButton
+                  handle={project.owner?.handle || project.owner_handle}
+                  status={(project.owner?.connection_status as ConnectionStatus) || "none"}
+                  compact
+                />
+                <MessageButton handle={project.owner?.handle || project.owner_handle} className="btn btn-ghost h-9 !px-3 !text-xs" />
+              </div>
+            )}
+          </div>
+          {project.owner?.bio && <p className="text-sm text-fog mt-4 line-clamp-2">{project.owner.bio}</p>}
+        </div>
+
+        {project.for_sale && (
+          <div className="card p-6 border-acid/40 bg-acid/5">
+            <div className="mono text-[10px] uppercase tracking-widest text-acid mb-2 flex items-center gap-1">
+              <Tag className="w-3 h-3" /> for sale
+            </div>
+            <div className="text-3xl font-black mb-2">{formatPrice(project.price, project.currency)}</div>
+            <p className="text-sm text-fog mb-5">
+              {isOwner
+                ? "Buyers can message you from this page. You can change the price or stop selling from your profile."
+                : "Message the owner to ask questions and agree how to pay and hand over. Never share passwords or card details in chat."}
+            </p>
+            {isOwner ? (
+              <Link href="/profile" className="btn btn-ghost">Manage listing</Link>
+            ) : (
+              <MessageButton
+                handle={project.owner?.handle || project.owner_handle}
+                projectId={project.id}
+                label="Contact seller"
+                className="btn btn-acid"
+              />
+            )}
+          </div>
+        )}
+      </div>
 
       <section className="mb-12" id="feedback">
         <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-6">
@@ -325,9 +382,9 @@ export default function ProjectPage() {
 
         {!user && (
           <div className="card p-8 text-center mb-10 border-acid/30">
-            <p className="text-xl font-black mb-4">Log in to leave anonymous feedback.</p>
+            <p className="text-xl font-black mb-4">Log in to like, comment and give feedback.</p>
             <button onClick={() => openAuth("signup")} className="btn btn-acid">
-              Join to critique
+              Create an account
             </button>
           </div>
         )}
@@ -425,8 +482,8 @@ export default function ProjectPage() {
                   {fb.vote === "up" ? <ArrowBigUp /> : <ArrowBigDown />}
                 </div>
                 <div className="min-w-0">
-                  <div className="mono text-xs font-bold truncate">{fb.reviewer_handle}</div>
-                  <div className="mono text-[10px] text-fog">{timeAgo(fb.created_at)}</div>
+                  <PersonLink person={fb.reviewer || { anonymous_handle: fb.reviewer_handle }} size={24} showRole={false} />
+                  <div className="mono text-[10px] text-fog mt-1">{timeAgo(fb.created_at)}</div>
                 </div>
               </div>
 

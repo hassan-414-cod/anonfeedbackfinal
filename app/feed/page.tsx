@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Search, Loader2, EyeOff, X } from "lucide-react";
+import { Search, Loader2, EyeOff, X, Tag } from "lucide-react";
 import { CATEGORIES, toMillis } from "@/lib/helpers";
 import ProjectCard from "@/components/ProjectCard";
 
@@ -14,6 +14,7 @@ export default function FeedPage() {
   const [sortBy, setSortBy] = useState<"newest" | "upvoted">("newest");
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [saleOnly, setSaleOnly] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -37,13 +38,14 @@ export default function FeedPage() {
     const q = searchQuery.trim().toLowerCase();
     const list = projects.filter((p) => {
       const okCat = activeCategory === "All" || p.category === activeCategory;
+      const okSale = !saleOnly || p.for_sale;
+      const owner = p.owner || {};
       const okSearch =
         !q ||
-        p.title?.toLowerCase().includes(q) ||
-        p.description?.toLowerCase().includes(q) ||
-        p.category?.toLowerCase().includes(q) ||
-        p.owner_handle?.toLowerCase().includes(q);
-      return okCat && okSearch;
+        [p.title, p.description, p.category, p.owner_handle, owner.display_name, owner.headline, owner.company]
+          .filter(Boolean)
+          .some((s: string) => s.toLowerCase().includes(q));
+      return okCat && okSale && okSearch;
     });
     list.sort((a, b) =>
       sortBy === "upvoted"
@@ -51,15 +53,15 @@ export default function FeedPage() {
         : toMillis(b.created_at) - toMillis(a.created_at),
     );
     return list;
-  }, [projects, activeCategory, searchQuery, sortBy]);
+  }, [projects, activeCategory, searchQuery, sortBy, saleOnly]);
 
   return (
     <div className="w-full flex-grow flex flex-col px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
         <div>
-          <div className="chip mb-3"><span className="live-dot" /> live feed</div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">The Feed</h1>
-          <p className="text-fog mt-1">Projects from anonymous builders, waiting for your take.</p>
+          <div className="chip mb-3"><span className="live-dot" /> live</div>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Explore projects</h1>
+          <p className="text-fog mt-1">Work from every field, waiting for your honest take. Some of it is for sale.</p>
         </div>
         <div className="flex items-center bg-panel rounded-full p-1 border border-line self-start sm:self-auto">
           {(["newest", "upvoted"] as const).map((s) => (
@@ -77,13 +79,13 @@ export default function FeedPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 mb-8">
+      <div className="flex flex-col lg:flex-row gap-3 mb-8">
         <div className="relative w-full lg:max-w-md">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-fog h-5 w-5" />
           <input
             type="search"
             aria-label="Search projects"
-            placeholder="Search projects, categories, handles…"
+            placeholder="Search projects, fields, people…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="field !pl-12 !pr-10"
@@ -98,22 +100,22 @@ export default function FeedPage() {
             </button>
           )}
         </div>
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
-          {["All", ...CATEGORIES].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              aria-pressed={activeCategory === cat}
-              className={`whitespace-nowrap px-4 py-2 rounded-lg mono text-[11px] uppercase tracking-wider border transition-colors ${
-                activeCategory === cat
-                  ? "bg-acid border-acid text-black font-bold"
-                  : "bg-panel border-line text-fog hover:text-paper hover:border-fog"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        <select
+          aria-label="Filter by field"
+          value={activeCategory}
+          onChange={(e) => setActiveCategory(e.target.value)}
+          className="field lg:!w-64"
+        >
+          <option value="All">All fields</option>
+          {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <button
+          onClick={() => setSaleOnly((v) => !v)}
+          aria-pressed={saleOnly}
+          className={`btn whitespace-nowrap ${saleOnly ? "btn-acid" : "btn-ghost"}`}
+        >
+          <Tag className="w-4 h-4" /> For sale only
+        </button>
       </div>
 
       {loading ? (
@@ -144,6 +146,7 @@ export default function FeedPage() {
               onClick={() => {
                 setSearchQuery("");
                 setActiveCategory("All");
+                setSaleOnly(false);
               }}
               className="btn btn-ghost"
             >
