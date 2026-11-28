@@ -62,7 +62,7 @@ export default function HomePage() {
           {user ? <LogIn className="w-7 h-7 text-ghost mb-4" /> : <UserPlus className="w-7 h-7 text-ghost mb-4" />}
           <h2 className="text-lg font-bold mb-1">1. Your account</h2>
           <p className="text-sm text-fog mb-4">
-            Sign up, then set up your profile: your field and designation, with your real name or a random handle.
+            Sign up once. Each time you log in, use your name or join as anonymous.
           </p>
           {!user && (
             <button onClick={() => openAuth("signup")} className="btn btn-ghost">Sign up</button>

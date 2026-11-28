@@ -4,11 +4,11 @@ const db = require("../db");
 const { ApiError } = require("../utils/errors");
 const { parse } = require("../utils/validate");
 const { rateLimit } = require("../utils/rateLimit");
-const { requireUser } = require("../middleware/auth");
+const { requireNamed } = require("../middleware/auth");
 const { peopleByIds, personJson, findByHandle } = require("../services/people");
 
 const router = Router();
-router.use(requireUser);
+router.use(requireNamed);
 
 const messageJson = (m, viewer) => ({
   id: String(m.id),
@@ -78,9 +78,13 @@ router.post("/:handle", async (req, res) => {
   const { text, project_id } = parse(sendSchema, req.body);
   const them = await target(req);
 
-  // A message may only point at a project that belongs to one of the two people.
+  // A message may only point at a named project of one of the two people. Accepting an anonymous
+  // one would let anybody test who posted it.
   const project = project_id
-    ? await db("projects").where({ id: project_id }).whereIn("owner_id", [req.user.id, them.account_id]).first("id")
+    ? await db("projects")
+        .where({ id: project_id, anonymous: false })
+        .whereIn("owner_id", [req.user.id, them.account_id])
+        .first("id")
     : null;
 
   const message = await db.transaction(async (trx) => {

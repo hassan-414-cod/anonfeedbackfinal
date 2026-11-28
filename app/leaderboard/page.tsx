@@ -15,45 +15,17 @@ export default function LeaderboardPage() {
   const [topUsers, setTopUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchLeaderboard = useCallback(
-    async (force = false) => {
-      setLoading(true);
-      const field = activeTab === "builders" ? "builder_score" : "reviewer_score";
-      const cacheKey = `leaderboard_${activeTab}`;
-
-      if (!force) {
-        try {
-          const cached = sessionStorage.getItem(cacheKey);
-          if (cached) {
-            const { timestamp, data } = JSON.parse(cached);
-            if (Date.now() - timestamp < 5 * 60 * 1000) {
-              setTopUsers(data);
-              setLoading(false);
-              return;
-            }
-          }
-        } catch {
-          /* storage unavailable */
-        }
-      }
-
-      try {
-        const { users } = await api(`/leaderboard?by=${activeTab === "builders" ? "builder" : "reviewer"}`);
-        const list = users;
-        setTopUsers(list);
-        try {
-          sessionStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: list }));
-        } catch {
-          /* ignore */
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [activeTab],
-  );
+  const fetchLeaderboard = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { users } = await api(`/leaderboard?by=${activeTab === "builders" ? "builder" : "reviewer"}`);
+      setTopUsers(users);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     fetchLeaderboard();
@@ -70,7 +42,7 @@ export default function LeaderboardPage() {
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Leaderboard</h1>
           <p className="text-fog mt-1">Top anonymous contributors shaping the community.</p>
         </div>
-        <button onClick={() => fetchLeaderboard(true)} className="btn btn-ghost" aria-label="Refresh leaderboard">
+        <button onClick={fetchLeaderboard} className="btn btn-ghost" aria-label="Refresh leaderboard">
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           <span className="hidden sm:inline">Refresh</span>
         </button>

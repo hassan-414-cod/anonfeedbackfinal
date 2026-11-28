@@ -1,17 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { readPendingSignup } from "@/lib/pending-signup";
 import AuthForm from "./AuthForm";
 
 export default function AuthModal() {
-  const { authModal, closeAuth } = useAuth();
+  const { authModal, closeAuth, openAuth } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
   const [mode, setMode] = useState<"login" | "signup">(authModal.mode);
 
   useEffect(() => {
     setMode(authModal.mode);
   }, [authModal.mode, authModal.open]);
+
+  // Reloading while waiting for the code brings the code screen back.
+  useEffect(() => {
+    if (readPendingSignup() && pathname !== "/signup" && pathname !== "/login") openAuth("signup");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!authModal.open) return;
@@ -43,17 +53,23 @@ export default function AuthModal() {
           <X className="h-6 w-6" />
         </button>
         <div className="mb-6">
-          {mode === "signup" && <div className="chip mb-3">step 1 of 2</div>}
           <h2 className="text-2xl font-black tracking-tight">
-            {mode === "login" ? "Welcome back." : "Join the community."}
+            {mode === "login" ? "Welcome back." : "Create your account."}
           </h2>
           <p className="text-fog text-sm mt-1">
             {mode === "login"
-              ? "Sign in to pick up where you left off."
-              : "Next you'll choose whether people see your name or a random handle. Your email is never shown."}
+              ? "Log in with your name, or join as anonymous."
+              : "When you log in you can use your name or stay anonymous. Your email is never shown."}
           </p>
         </div>
-        <AuthForm mode={mode} onModeChange={setMode} onDone={closeAuth} />
+        <AuthForm
+          mode={mode}
+          onModeChange={setMode}
+          onDone={() => {
+            closeAuth();
+            router.push("/"); // logging in lands on the home page
+          }}
+        />
       </div>
     </div>
   );

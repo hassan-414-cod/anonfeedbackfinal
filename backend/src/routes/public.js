@@ -7,7 +7,7 @@ const router = Router();
 router.get("/leaderboard", async (req, res) => {
   const col = req.query.by === "reviewer" ? "reviewer_score" : "builder_score";
   const users = await db("profiles")
-    .select("handle as id", "handle as anonymous_handle", "builder_score", "reviewer_score")
+    .select("handle as id", db.raw("COALESCE(display_name, handle) as anonymous_handle"), "builder_score", "reviewer_score")
     .where(col, ">", 0)
     .orderBy(col, "desc")
     .orderBy("created_at", "asc")

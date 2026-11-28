@@ -16,10 +16,9 @@ export default function SignupPage() {
   return (
     <div className="flex flex-col flex-grow items-center px-4 py-16 w-full">
       <div className="w-full max-w-md card p-6 sm:p-10">
-        <div className="chip mb-4"><span className="live-dot" /> identity generator</div>
-        <h1 className="text-3xl font-black tracking-tight mb-1">Put on the mask.</h1>
+        <h1 className="text-3xl font-black tracking-tight mb-1">Create your account.</h1>
         <p className="text-fog text-sm mb-6">
-          We need an email to prevent spam, but it&apos;s never shown. You&apos;ll get a random handle.
+          When you log in you can use your name or stay anonymous. Your email is never shown.
         </p>
         <AuthForm mode="signup" onModeChange={() => router.push("/login")} onDone={() => router.push("/")} />
       </div>
