@@ -89,7 +89,30 @@ function seed() {
     { id: "3", room_id: "startup-ideas", text: "Would you pay for a tool that turns meeting notes into tasks?", author_handle: "VelvetWizard#6634", created_at: ago(3) },
   ];
 
-  return { me: "QuietOwl#2048" as string | null, people, projects, feedback, connections, messages, rooms, roomMessages, seq: 100 };
+  // Downloads on request + buyer interest (new).
+  const p2 = projects.find((p) => p.id === "p2")!;
+  p2.download_permission = "on_request";
+  const p7 = projects.find((p) => p.id === "p7")!;
+  Object.assign(p7, { download_permission: "on_request", for_sale: true, price: 25, currency: "USD" });
+  projects.forEach((p, i) => {
+    p.views = p.upvotes * 9 + 14 + i * 3;
+    p.downloads = p.download_permission === "download_allowed" ? Math.round(p.upvotes * 1.5) : 0;
+  });
+  p7.downloads = 3;
+
+  const downloadRequests: Json[] = [
+    { id: "dr1", project_id: "p7", requester: "LunarFox#3391", message: "Would love to compare this with a model I built last year.", status: "pending", created_at: ago(5) },
+    { id: "dr2", project_id: "p7", requester: "RogueSmith#8842", message: "", status: "approved", created_at: ago(40) },
+  ];
+  const buyRequests: Json[] = [
+    { id: "br1", project_id: "p7", buyer: "RogueSmith#8842", offer: 20, currency: "USD", message: "I run a small bakery supply shop. Can you include the supplier list?", status: "new", created_at: ago(8) },
+  ];
+
+  return {
+    me: "QuietOwl#2048" as string | null,
+    people, projects, feedback, connections, messages, rooms, roomMessages, downloadRequests, buyRequests,
+    seq: 100,
+  };
 }
 
 type State = ReturnType<typeof seed>;
@@ -100,7 +123,13 @@ function db(): State {
   if (typeof window !== "undefined") {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) return (state = JSON.parse(raw));
+      if (raw) {
+        const saved = JSON.parse(raw);
+        // Older saved sample data predates these lists; keep the user's data and add them.
+        saved.downloadRequests ||= [];
+        saved.buyRequests ||= [];
+        return (state = saved);
+      }
     } catch {}
   }
   return (state = seed());
@@ -172,12 +201,55 @@ function projectJson(p: Json) {
   const s = db();
   const owner = person(p.owner_handle);
   const isOwner = p.owner_handle === s.me;
+  const myDl = s.downloadRequests.filter((r) => r.project_id === p.id && r.requester === s.me).pop();
+  const myBuy = s.buyRequests.filter((r) => r.project_id === p.id && r.buyer === s.me).pop();
+  const pendingDl = s.downloadRequests.filter((r) => r.project_id === p.id && r.status === "pending").length;
+  const newBuy = s.buyRequests.filter((r) => r.project_id === p.id && r.status === "new").length;
   return {
     ...p,
     is_owner: isOwner,
     owner: owner ? publicPerson(owner) : { handle: p.owner_handle, anonymous_handle: p.owner_handle },
     file_url: p.file_name && (p.download_permission !== "off" || isOwner) ? p.file_url || "#" : undefined,
     liked_by_me: false,
+    views: p.views || 0,
+    downloads: p.downloads || 0,
+    // viewer's own requests (null when none)
+    my_download_request: myDl ? myDl.status : null,
+    my_buy_request: myBuy ? myBuy.status : null,
+    // owner-only counters
+    ...(isOwner
+      ? {
+          download_requests_count: s.downloadRequests.filter((r) => r.project_id === p.id).length,
+          download_requests_pending: pendingDl,
+          buy_requests_count: s.buyRequests.filter((r) => r.project_id === p.id).length,
+          buy_requests_new: newBuy,
+        }
+      : {}),
+  };
+}
+
+function canDownload(p: Json) {
+  const s = db();
+  if (p.owner_handle === s.me) return true;
+  if (p.download_permission === "download_allowed") return true;
+  return (
+    p.download_permission === "on_request" &&
+    s.downloadRequests.some((r) => r.project_id === p.id && r.requester === s.me && r.status === "approved")
+  );
+}
+
+function requestJson(r: Json, kind: "download" | "buy") {
+  const s = db();
+  const p = s.projects.find((x) => x.id === r.project_id);
+  const who = person(kind === "download" ? r.requester : r.buyer);
+  return {
+    id: r.id,
+    status: r.status,
+    message: r.message || "",
+    ...(kind === "buy" ? { offer: r.offer ?? null, currency: r.currency || p?.currency || "USD" } : {}),
+    created_at: r.created_at,
+    project: p ? { id: p.id, title: p.title, price: p.price, currency: p.currency, for_sale: p.for_sale } : null,
+    person: who ? publicPerson(who) : null,
   };
 }
 
@@ -269,6 +341,27 @@ export async function mockApi(path: string, method: string, body?: any): Promise
       return { feedback: s.feedback.filter((f) => f.reviewer_handle === me).sort(byNew).map(feedbackJson) };
     }
 
+    /* requests on my projects (new) */
+    if (a === "me" && (b === "download-requests" || b === "buy-requests") && M === "GET") {
+      const me = requireMe();
+      const mine = new Set(s.projects.filter((p) => p.owner_handle === me).map((p) => p.id));
+      const kind = b === "download-requests" ? "download" : "buy";
+      const list = (kind === "download" ? s.downloadRequests : s.buyRequests).filter((r) => mine.has(r.project_id));
+      return { requests: [...list].sort(byNew).map((r) => requestJson(r, kind)) };
+    }
+    if ((a === "download-requests" || a === "buy-requests") && b && M === "PATCH") {
+      const me = requireMe();
+      const kind = a === "download-requests" ? "download" : "buy";
+      const list = kind === "download" ? s.downloadRequests : s.buyRequests;
+      const r = list.find((x) => x.id === b);
+      const p = r && s.projects.find((x) => x.id === r.project_id);
+      if (!r || !p || p.owner_handle !== me) throw new MockError(404, "not_found", "Request not found.");
+      const allowed = kind === "download" ? ["approved", "declined"] : ["accepted", "declined"];
+      if (!allowed.includes(body?.status)) throw new MockError(400, "bad_status", "Unknown status.");
+      r.status = body.status;
+      return { request: requestJson(r, kind) };
+    }
+
     /* public */
     if (a === "stats") return { users: s.people.length, projects: s.projects.filter((p) => p.visibility === "public").length, feedback: s.feedback.length };
     if (a === "leaderboard") {
@@ -293,7 +386,7 @@ export async function mockApi(path: string, method: string, body?: any): Promise
         id: id("p"), owner_handle: me, title: f.title, category: f.category, description: f.description, type: f.type,
         link_or_file_url: f.url, code_snippet: f.code, download_permission: f.permission || "view_only",
         visibility: f.visibility || "public", for_sale: f.for_sale === "true", price: f.price ? Number(f.price) : null, currency: f.currency || "USD",
-        upvotes: 0, downvotes: 0, feedback_count: 0, created_at: new Date().toISOString(),
+        upvotes: 0, downvotes: 0, feedback_count: 0, views: 0, downloads: 0, created_at: new Date().toISOString(),
       };
       if (f.file instanceof File) {
         p.file_name = f.file.name;
@@ -308,6 +401,46 @@ export async function mockApi(path: string, method: string, body?: any): Promise
       const p = s.projects.find((x) => x.id === b);
       if (!p || !visibleToMe(p)) throw new MockError(404, "not_found", "Project not found.");
       if (!c && M === "GET") return { project: projectJson(p) };
+
+      // Counted once per page visit by anyone except the owner.
+      if (c === "view" && M === "POST") {
+        if (p.owner_handle !== s.me) p.views = (p.views || 0) + 1;
+        return { views: p.views || 0 };
+      }
+      // Returns the file link when this viewer may download it, and counts the download.
+      if (c === "download" && M === "POST") {
+        if (!p.file_name) throw new MockError(404, "no_file", "This project has no file.");
+        if (!canDownload(p)) {
+          throw new MockError(403, p.download_permission === "on_request" ? "request_required" : "download_off",
+            p.download_permission === "on_request" ? "Ask the owner for access first." : "The owner turned off downloads.");
+        }
+        if (p.owner_handle !== s.me) p.downloads = (p.downloads || 0) + 1;
+        return { url: p.file_url || "#", file_name: p.file_name, downloads: p.downloads || 0 };
+      }
+      if (c === "download-requests" && M === "POST") {
+        const me = requireMe();
+        if (p.owner_handle === me) throw new MockError(400, "own_project", "It's your own project.");
+        if (p.download_permission !== "on_request") throw new MockError(400, "not_on_request", "This file isn't available on request.");
+        const existing = s.downloadRequests.find((r) => r.project_id === b && r.requester === me && r.status !== "declined");
+        if (existing) throw new MockError(409, "duplicate", "You already asked for this file.");
+        const r = { id: id("dr"), project_id: b, requester: me, message: String(body?.message || "").slice(0, 500), status: "pending", created_at: new Date().toISOString() };
+        s.downloadRequests.push(r);
+        return { request: requestJson(r, "download") };
+      }
+      if (c === "buy-requests" && M === "POST") {
+        const me = requireMe();
+        if (p.owner_handle === me) throw new MockError(400, "own_project", "It's your own project.");
+        if (!p.for_sale) throw new MockError(400, "not_for_sale", "This project isn't for sale.");
+        const existing = s.buyRequests.find((r) => r.project_id === b && r.buyer === me && r.status === "new");
+        if (existing) throw new MockError(409, "duplicate", "You already sent an offer for this project.");
+        const r = {
+          id: id("br"), project_id: b, buyer: me, offer: body?.offer ? Number(body.offer) : null, currency: p.currency || "USD",
+          message: String(body?.message || "").slice(0, 1000), status: "new", created_at: new Date().toISOString(),
+        };
+        s.buyRequests.push(r);
+        return { request: requestJson(r, "buy") };
+      }
+
       if (!c && M === "PATCH") {
         if (p.owner_handle !== s.me) throw new MockError(403, "forbidden", "Not your project.");
         for (const k of ["download_permission", "visibility", "for_sale", "price", "currency", "title", "description", "category"]) if (body && k in body) p[k] = body[k];

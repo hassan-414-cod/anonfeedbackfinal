@@ -9,6 +9,7 @@ import {
   Loader2,
   ArrowLeft,
   Download,
+  Eye,
   AlertTriangle,
   Share2,
   Flag,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/helpers";
 import { ConnectButton, MessageButton, PersonLink, type ConnectionStatus } from "@/components/PersonBits";
 import { MODULES } from "@/lib/features";
+import { BuyRequestForm, DownloadControl } from "@/components/ProjectActions";
 
 export default function ProjectPage() {
   const params = useParams<{ id: string }>();
@@ -61,6 +63,12 @@ export default function ProjectPage() {
       try {
         const { project } = await api(`/projects/${id}`);
         setProject(project);
+        // Count a view (the server ignores the owner's own visits).
+        if (!project.is_owner) {
+          api<{ views: number }>(`/projects/${id}/view`, { method: "POST" })
+            .then((r) => setProject((p: any) => (p ? { ...p, views: r.views } : p)))
+            .catch(() => {});
+        }
 
         const { feedback } = await api(`/projects/${id}/feedback`);
         setFeedbacks(feedback);
@@ -192,7 +200,11 @@ export default function ProjectPage() {
     }
 
     const type = p.file_type || "";
-    const noDl = p.download_permission !== "download_allowed";
+    const noDl = !(
+      isOwner ||
+      p.download_permission === "download_allowed" ||
+      (p.download_permission === "on_request" && p.my_download_request === "approved")
+    );
     let preview: React.ReactNode;
     if (type.startsWith("image/")) {
       preview = (
@@ -223,17 +235,9 @@ export default function ProjectPage() {
     return (
       <div className="bg-panel-2 relative flex flex-col justify-center min-h-[220px]">
         {preview}
-        {p.download_permission === "download_allowed" && (
-          <a
-            href={`${p.file_url}?download=1`}
-            target="_blank"
-            rel="noreferrer"
-            download={p.file_name || true}
-            className="absolute top-4 right-4 btn btn-acid"
-          >
-            <Download className="w-4 h-4" /> Download
-          </a>
-        )}
+        <div className="absolute top-4 right-4">
+          <DownloadControl project={p} isOwner={isOwner} onChange={setProject} />
+        </div>
       </div>
     );
   };
@@ -327,6 +331,18 @@ export default function ProjectPage() {
               <span className="text-2xl font-black text-paper">{feedbacks.length}</span>
               <span className="text-sm">comments</span>
             </a>
+            <div className="flex items-center gap-2 text-fog" title="Page views">
+              <Eye className="w-5 h-5" />
+              <span className="text-2xl font-black text-paper">{project.views || 0}</span>
+              <span className="text-sm">views</span>
+            </div>
+            {project.file_name && (
+              <div className="flex items-center gap-2 text-fog" title="File downloads">
+                <Download className="w-5 h-5" />
+                <span className="text-2xl font-black text-paper">{project.downloads || 0}</span>
+                <span className="text-sm">downloads</span>
+              </div>
+            )}
           </div>
         </div>
       </article>
@@ -359,20 +375,23 @@ export default function ProjectPage() {
             <div className="text-3xl font-black mb-2">{formatPrice(project.price, project.currency)}</div>
             <p className="text-sm text-fog mb-5">
               {isOwner
-                ? "You can change the price or stop selling from your dashboard."
-                : MODULES.messages
-                  ? "Message the owner to ask questions and agree how to pay and hand over. Never share passwords or card details in chat."
-                  : "Messaging the seller is coming soon."}
+                ? "Offers from buyers show up under Dashboard → Buyers. You can change the price or stop selling there too."
+                : "Send the seller an offer. They'll see it in their dashboard and get back to you."}
             </p>
             {isOwner ? (
-              <Link href="/dashboard" className="btn btn-ghost">Manage listing</Link>
+              <Link href="/dashboard?tab=buyers" className="btn btn-ghost">See buyers</Link>
             ) : (
-              <MessageButton
-                handle={project.owner?.handle || project.owner_handle}
-                projectId={project.id}
-                label="Contact seller"
-                className="btn btn-acid"
-              />
+              <div className="space-y-3">
+                <BuyRequestForm project={project} onChange={setProject} />
+                {MODULES.messages && (
+                  <MessageButton
+                    handle={project.owner?.handle || project.owner_handle}
+                    projectId={project.id}
+                    label="Message the seller"
+                    className="btn btn-ghost"
+                  />
+                )}
+              </div>
             )}
           </div>
         )}

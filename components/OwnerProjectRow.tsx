@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Eye, EyeOff, Lock, Tag, Trash2 } from "lucide-react";
+import { Download, Eye, EyeOff, Heart, Inbox, Lock, MessageSquare, Tag, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { CURRENCIES, categoryTone, formatPrice, timeAgo } from "@/lib/helpers";
+import { CURRENCIES, DOWNLOAD_OPTIONS, categoryTone, formatPrice, timeAgo } from "@/lib/helpers";
 
 /**
  * One of my projects, with the controls only the owner gets:
@@ -18,6 +18,28 @@ export default function OwnerProjectRow({ project, onChange, onDelete }: { proje
   const [currency, setCurrency] = useState<string>(project.currency || "USD");
 
   const isPrivate = project.visibility === "private";
+  const hasFile = !!(project.file_name || project.file_url);
+
+  const stats = [
+    { label: "Views", value: project.views || 0, icon: Eye, title: "Page views by other people" },
+    { label: "Likes", value: project.upvotes || 0, icon: Heart, title: "Likes" },
+    { label: "Comments", value: project.feedback_count || 0, icon: MessageSquare, title: "Feedback and comments" },
+    { label: "Downloads", value: hasFile ? project.downloads || 0 : "–", icon: Download, title: hasFile ? "File downloads" : "No file attached" },
+    {
+      label: "Requests",
+      value: project.download_requests_count ?? 0,
+      icon: Inbox,
+      alert: (project.download_requests_pending || 0) > 0,
+      title: `${project.download_requests_pending || 0} waiting for your answer`,
+    },
+    {
+      label: "Buyers",
+      value: project.buy_requests_count ?? 0,
+      icon: Tag,
+      alert: (project.buy_requests_new || 0) > 0,
+      title: `${project.buy_requests_new || 0} new offers`,
+    },
+  ];
 
   const patch = async (changes: Record<string, unknown>, msg: string) => {
     const before = project;
@@ -58,18 +80,26 @@ export default function OwnerProjectRow({ project, onChange, onDelete }: { proje
             )}
           </div>
           <h3 className="text-lg font-bold group-hover:text-acid truncate">{project.title}</h3>
-          <div className="mono text-[10px] uppercase tracking-wider text-fog mt-1 flex flex-wrap gap-x-3">
-            <span>{timeAgo(project.created_at)}</span>
-            <span>{project.upvotes || 0} likes</span>
-            <span>{project.feedback_count || 0} comments</span>
-          </div>
+          <div className="mono text-[10px] uppercase tracking-wider text-fog mt-1">{timeAgo(project.created_at)}</div>
         </Link>
         <button onClick={remove} aria-label={`Delete ${project.title}`} className="text-fog hover:text-alert p-1 shrink-0">
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="mt-4 grid sm:grid-cols-3 gap-2">
+      {/* how it's doing */}
+      <dl className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-px rounded-xl overflow-hidden border border-line bg-line text-center">
+        {stats.map((s) => (
+          <div key={s.label} className={`bg-panel px-2 py-2 ${s.alert ? "text-acid" : ""}`} title={s.title}>
+            <dt className="flex items-center justify-center gap-1 mono text-[9px] uppercase tracking-widest text-fog">
+              <s.icon className="w-3 h-3" /> {s.label}
+            </dt>
+            <dd className="text-lg font-black leading-tight">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-3 grid sm:grid-cols-3 gap-2">
         {/* visibility */}
         <button
           onClick={() => patch({ visibility: isPrivate ? "public" : "private" }, isPrivate ? "Project is now public." : "Project is now hidden. Only you can see it.")}
@@ -97,12 +127,12 @@ export default function OwnerProjectRow({ project, onChange, onDelete }: { proje
           value={project.download_permission || "view_only"}
           onChange={(e) => patch({ download_permission: e.target.value }, "Download setting updated.")}
           className="field h-10 !py-0 !text-xs"
-          disabled={!project.file_name && !project.file_url}
-          title={!project.file_name && !project.file_url ? "No file attached" : undefined}
+          disabled={!hasFile}
+          title={!hasFile ? "No file attached" : undefined}
         >
-          <option value="download_allowed">Can download</option>
-          <option value="view_only">View only</option>
-          <option value="off">File hidden</option>
+          {DOWNLOAD_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.short}</option>
+          ))}
         </select>
       </div>
 
@@ -111,7 +141,7 @@ export default function OwnerProjectRow({ project, onChange, onDelete }: { proje
           className="mt-3 flex flex-wrap items-end gap-2 p-3 rounded-xl border border-dashed border-line bg-ink/50"
           onSubmit={(e) => {
             e.preventDefault();
-            patch({ for_sale: true, price: price ? Number(price) : null, currency }, "Listed for sale. Buyers can message you.");
+            patch({ for_sale: true, price: price ? Number(price) : null, currency }, "Listed for sale. Buyers' offers show up in your dashboard.");
             setSaleOpen(false);
           }}
         >
