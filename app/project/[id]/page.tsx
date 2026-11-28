@@ -30,6 +30,7 @@ import {
   toMillis,
 } from "@/lib/helpers";
 import { ConnectButton, MessageButton, PersonLink, type ConnectionStatus } from "@/components/PersonBits";
+import { MODULES } from "@/lib/features";
 
 export default function ProjectPage() {
   const params = useParams<{ id: string }>();
@@ -358,11 +359,13 @@ export default function ProjectPage() {
             <div className="text-3xl font-black mb-2">{formatPrice(project.price, project.currency)}</div>
             <p className="text-sm text-fog mb-5">
               {isOwner
-                ? "Buyers can message you from this page. You can change the price or stop selling from your profile."
-                : "Message the owner to ask questions and agree how to pay and hand over. Never share passwords or card details in chat."}
+                ? "You can change the price or stop selling from your dashboard."
+                : MODULES.messages
+                  ? "Message the owner to ask questions and agree how to pay and hand over. Never share passwords or card details in chat."
+                  : "Messaging the seller is coming soon."}
             </p>
             {isOwner ? (
-              <Link href="/profile" className="btn btn-ghost">Manage listing</Link>
+              <Link href="/dashboard" className="btn btn-ghost">Manage listing</Link>
             ) : (
               <MessageButton
                 handle={project.owner?.handle || project.owner_handle}

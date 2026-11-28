@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { upload } from "@/lib/api";
 import {
@@ -111,7 +112,6 @@ function NewProject({
 
       const created = await upload<{ id: string }>("/projects", form, needsFile ? setProgress : undefined);
       toast(visibility === "private" ? "Saved. Only you can see it." : "Project published.", "success");
-      // The project page is hidden for now (lib/features.ts), so confirm here instead.
       onUploaded({ id: created.id, title: title.trim(), visibility });
     } catch (err: any) {
       console.error(err);
@@ -382,15 +382,19 @@ function ProjectsContent() {
             <p className="text-sm text-fog mb-8">
               {uploaded.visibility === "private" ? "Saved privately: only you can see it." : "It's public."}
             </p>
-            <button
-              onClick={() => {
-                setUploaded(null);
-                setRound((r) => r + 1);
-              }}
-              className="btn btn-acid"
-            >
-              Upload another
-            </button>
+            <div className="flex flex-wrap gap-3 justify-center">
+              <Link href={`/project/${uploaded.id}`} className="btn btn-acid">View project</Link>
+              <Link href="/dashboard" className="btn btn-ghost">Go to dashboard</Link>
+              <button
+                onClick={() => {
+                  setUploaded(null);
+                  setRound((r) => r + 1);
+                }}
+                className="btn btn-ghost"
+              >
+                Upload another
+              </button>
+            </div>
           </div>
         ) : (
           <NewProject
