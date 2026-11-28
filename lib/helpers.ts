@@ -27,7 +27,18 @@ export const FIELDS = [
 /** Project categories are the same as fields. */
 export const CATEGORIES = FIELDS;
 
-export const CURRENCIES = ["USD", "EUR", "GBP", "PKR", "INR", "AED"];
+/** Who can download a project's file. `on_request` = people ask, the owner approves each one. */
+export const DOWNLOAD_OPTIONS = [
+  { value: "download_allowed", label: "Download allowed", short: "Can download", help: "Anyone can download the file." },
+  { value: "on_request", label: "Download on request", short: "On request", help: "People ask first; you approve each request in your dashboard." },
+  { value: "view_only", label: "No download (view only)", short: "No download", help: "People can view it on the page but can't download it." },
+  { value: "off", label: "Hide the file", short: "File hidden", help: "Only the description is shown." },
+] as const;
+
+export const downloadLabel = (v?: string) =>
+  DOWNLOAD_OPTIONS.find((o) => o.value === v)?.label || "No download (view only)";
+
+export const CURRENCIES =["USD", "EUR", "GBP", "PKR", "INR", "AED"];
 
 /** Shape of a person as the UI shows them. Every field is optional because older API
  * responses only carry the anonymous handle. */

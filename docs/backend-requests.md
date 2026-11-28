@@ -128,7 +128,37 @@ Tables: `conversations (id, user_a, user_b, last_message_at)` and
 the open thread every 5 s; a WebSocket/SSE stream can replace that later. Messages must be reportable
 (`POST /reports` with `target_type: "message"`), and people should be able to block someone (later).
 
-## 6. Not needed yet, nice later
+## 6. Downloads on request, views/downloads stats, buyers *(new)*
+
+**Download permission** gets a fourth value. The project `download_permission` enum becomes:
+`download_allowed` | `on_request` | `view_only` (shown as "No download") | `off` (file hidden).
+`on_request` = people ask, the owner approves each request.
+
+**New columns on `projects`**: `views int default 0`, `downloads int default 0`.
+
+**Tables**
+- `download_requests (id, project_id, requester_id, message text max 500, status pending|approved|declined, created_at, decided_at)`
+- `buy_requests (id, project_id, buyer_id, offer numeric(12,2) null, currency char(3), message text max 1000, status new|accepted|declined, created_at, decided_at)`
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/projects/:id/view` | +1 view unless the viewer is the owner; returns `{ views }`. De-dupe per session/IP if you like |
+| POST | `/projects/:id/download` | checks permission (owner, `download_allowed`, or an approved request when `on_request`), +1 download unless owner, returns `{ url, file_name, downloads }` (short-lived signed URL). 403 `request_required` / `download_off` otherwise |
+| POST | `/projects/:id/download-requests` | body `{ message? }`. Only for `on_request` files, not the owner, one open request per person (409) |
+| POST | `/projects/:id/buy-requests` | body `{ offer?, message }`. Only when `for_sale`, not the owner, one open offer per person (409) |
+| GET | `/me/download-requests` | requests on **my** projects: `{ requests: [{ id, status, message, created_at, project: { id, title }, person: Person }] }` |
+| GET | `/me/buy-requests` | offers on my projects: same shape plus `offer`, `currency`, and `project.price/currency` |
+| PATCH | `/download-requests/:id` | owner only, body `{ status: "approved" \| "declined" }` |
+| PATCH | `/buy-requests/:id` | owner only, body `{ status: "accepted" \| "declined" }` |
+
+**Project JSON** additions: `views`, `downloads`, `my_download_request` and `my_buy_request`
+(the viewer's latest status or `null`). For the **owner only**: `download_requests_count`,
+`download_requests_pending`, `buy_requests_count`, `buy_requests_new` (used by the dashboard).
+
+Note: once a buy offer is accepted, buyer and seller need a way to talk. That's the Messages
+module (section 5); until it's switched on, accepted offers have no contact channel.
+
+## 7. Not needed yet, nice later
 
 - An unread message count in `GET /me` (for a badge on "Messages" in the navbar).
 - Notifications for new connection requests and messages.

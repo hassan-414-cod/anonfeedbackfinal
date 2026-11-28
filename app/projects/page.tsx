@@ -19,7 +19,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { CATEGORIES, CURRENCIES, FREE_MAX_MB, PRO_MAX_MB } from "@/lib/helpers";
+import { CATEGORIES, CURRENCIES, DOWNLOAD_OPTIONS, FREE_MAX_MB, PRO_MAX_MB } from "@/lib/helpers";
 import Gate from "@/components/Gate";
 
 
@@ -274,10 +274,11 @@ function NewProject({
           <div>
             <label className="label" htmlFor="p-perm">Who can download the file?</label>
             <select id="p-perm" value={permission} onChange={(e) => setPermission(e.target.value)} className="field">
-              <option value="view_only">View only (no download button)</option>
-              <option value="download_allowed">Download allowed</option>
-              <option value="off">Hide the file completely</option>
+              {DOWNLOAD_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
             </select>
+            <p className="text-xs text-fog mt-1.5">{DOWNLOAD_OPTIONS.find((o) => o.value === permission)?.help}</p>
           </div>
         )}
 
