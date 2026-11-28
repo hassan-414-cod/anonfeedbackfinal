@@ -1,18 +1,16 @@
 // What the sign up and reset forms check before sending. The server checks the same things
 // (backend/src/utils/credentials.js), plus the list of blocked email domains.
 
-// One message whatever is missing, shown only after the form is submitted.
-const PASSWORD_MESSAGE = "Password must be at least 8 characters with 1 small letter, 1 capital letter, 1 number and 1 special character.";
-
+// Length first; once that is met, the kinds of characters.
 export function passwordError(password: string) {
+  if (password.length < 8) return "Password must be at least 8 characters.";
   if (password.length > 128) return "Password can't be longer than 128 characters.";
-  const strong =
-    password.length >= 8 &&
+  const mixed =
     /[a-z]/.test(password) &&
     /[A-Z]/.test(password) &&
     /[0-9]/.test(password) &&
     new RegExp("[^\\p{L}\\p{N}\\s]", "u").test(password); // not a letter, number or space
-  return strong ? "" : PASSWORD_MESSAGE;
+  return mixed ? "" : "Password must contain 1 small letter, 1 capital letter, 1 number and 1 special character.";
 }
 
 const NAME = new RegExp("^[\\p{L}\\p{M}]+( [\\p{L}\\p{M}]+)*$", "u");

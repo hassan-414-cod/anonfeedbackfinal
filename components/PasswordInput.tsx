@@ -10,6 +10,7 @@ export default function PasswordInput({
   label,
   value,
   onChange,
+  onBlur,
   autoComplete,
   placeholder = label,
   error,
@@ -18,6 +19,7 @@ export default function PasswordInput({
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   autoComplete: "current-password" | "new-password";
   placeholder?: string;
   error?: string;
@@ -34,6 +36,7 @@ export default function PasswordInput({
           autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
           className={`field !pr-12 ${error ? "!border-alert" : ""}`}
           placeholder={placeholder}
           aria-invalid={!!error}

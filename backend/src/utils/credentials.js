@@ -21,14 +21,12 @@ const BLOCKED_DOMAINS = new Set([
 ]);
 const BLOCKED_ENDINGS = [".test", ".example", ".invalid", ".localhost", ".local", ".con"];
 
-const PASSWORD_RULES = [
-  /^.{8,}$/su,
+const PASSWORD_KINDS = [
   /[a-z]/,
   /[A-Z]/,
   /[0-9]/,
   /[^\p{L}\p{N}\s]/u, // a special character; a space does not count
 ];
-const PASSWORD_MESSAGE = "Password must be at least 8 characters with 1 small letter, 1 capital letter, 1 number and 1 special character.";
 
 // Words of letters with exactly one space between them, 3 letters or more. Extra spaces are
 // refused rather than quietly removed.
@@ -61,8 +59,9 @@ function newEmail(value) {
 
 function newPassword(value) {
   const password = typeof value === "string" ? value : "";
+  if (!/^.{8,}$/su.test(password)) throw new ApiError(400, "weak_password", "Password must be at least 8 characters.");
   if (password.length > 128) throw new ApiError(400, "weak_password", "Password can't be longer than 128 characters.");
-  if (!PASSWORD_RULES.every((rule) => rule.test(password))) throw new ApiError(400, "weak_password", PASSWORD_MESSAGE);
+  if (!PASSWORD_KINDS.every((kind) => kind.test(password))) throw new ApiError(400, "weak_password", "Password must contain 1 small letter, 1 capital letter, 1 number and 1 special character.");
   return password;
 }
 

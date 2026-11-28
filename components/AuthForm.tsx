@@ -43,6 +43,8 @@ export default function AuthForm({
   const [confirm, setConfirm] = useState("");
   const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
+  const [tried, setTried] = useState(false); // sign up pressed: the password message now follows the typing
+  const [passwordLeft, setPasswordLeft] = useState(false); // done with the first password field
   const [error, setError] = useState("");
   const [loading, setLoading] = useState<"named" | "anonymous" | null>(null);
   const [pending, setPending] = useState<PendingSignup | null>(null); // waiting for the code
@@ -55,6 +57,8 @@ export default function AuthForm({
     setConfirm("");
     setErrors({});
     setError("");
+    setTried(false);
+    setPasswordLeft(false);
     if (mode === "signup") {
       // A reload in the middle of signing up comes back to the code screen.
       const saved = readPendingSignup();
@@ -86,14 +90,18 @@ export default function AuthForm({
     return !!first;
   };
 
-  const mismatch = !isLogin && confirm && password !== confirm ? "Password doesn't match" : "";
+  // Shows by itself once the first password is entered, and goes away when the two match.
+  const mismatch = password !== confirm && (confirm || (passwordLeft && password)) ? "Password doesn't match" : "";
+  const passwordMessage = (!isLogin && tried && passwordError(password)) || errors.password;
 
   const signUp = async () => {
+    setTried(true);
+    setPasswordLeft(true);
     const found: Errors = {
       name: nameError(name),
       email: emailError(email),
       password: passwordError(password),
-      confirm: !confirm ? "Please confirm your password." : password !== confirm ? "Password doesn't match" : "",
+      confirm: password !== confirm ? "Password doesn't match" : "",
     };
     if (reject(found)) return;
 
@@ -104,6 +112,8 @@ export default function AuthForm({
       savePendingSignup(next);
       setPassword("");
       setConfirm("");
+      setTried(false);
+      setPasswordLeft(false);
       setPending(next);
     } catch (err: any) {
       const field = SERVER_FIELDS[err?.code];
@@ -210,8 +220,9 @@ export default function AuthForm({
             label="Password"
             value={password}
             onChange={edit("password", setPassword)}
+            onBlur={() => setPasswordLeft(true)}
             autoComplete={isLogin ? "current-password" : "new-password"}
-            error={errors.password}
+            error={passwordMessage}
           />
         </div>
         {!isLogin && (
@@ -219,9 +230,9 @@ export default function AuthForm({
             id="auth-confirm"
             label="Confirm password"
             value={confirm}
-            onChange={edit("confirm", setConfirm)}
+            onChange={setConfirm}
             autoComplete="new-password"
-            error={mismatch || errors.confirm}
+            error={mismatch}
           />
         )}
 
