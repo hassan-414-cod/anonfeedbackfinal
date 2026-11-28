@@ -7,12 +7,19 @@ Next.js origin, which proxies to Express. Auth is an httpOnly session cookie. Re
 ## Auth
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/signup` | name, email, password → creates the account (does not log in) |
-| POST | `/auth/login` | email, password, `anonymous`, `remember`; rate-limited |
+| POST | `/auth/signup` | name, email, password → emails a 6 digit code, returns `{ ticket }` (no account yet) |
+| POST | `/auth/signup/verify` | ticket, code → creates the account (does not log in) |
+| POST | `/auth/signup/resend` | ticket → new code |
+| POST | `/auth/login` | email, password, `anonymous`, `remember` |
 | POST | `/auth/logout` | |
-| POST | `/auth/password-reset` | sends email with token |
-| POST | `/auth/password-reset/confirm` | token + new password |
-| POST | `/auth/verify-email` | |
+| POST | `/auth/password-reset` | email → emails a link (7 days, single use); same answer for unknown emails |
+| POST | `/auth/password-reset/check` | token → `{ valid }` |
+| POST | `/auth/password-reset/confirm` | token + new password; logs out everywhere and unlocks |
+
+**Limits** (per email, in the database; `services/limits.js`): every 5 wrong passwords, or 5 wrong tries on one
+code, wait 5, 10, 20, 30 min, 1, 2, 4, then 8 h. Code resends wait 60 s, 2, 5, 10, 20, 30 min, 1, 2, 4, 8 h.
+Only a success (or a password reset) clears them. Reset links: 5 per hour. One device may ask for 30 emails
+per hour (`MAILS_PER_DEVICE_PER_HOUR`). Names: letters, single spaces between words, at least 3 letters.
 
 An anonymous session posts as `Anonymous #1234` (one fixed number per account). Each project, review and
 chat message stores how it was posted, so it never changes later. Network, Messages and profile edits need a

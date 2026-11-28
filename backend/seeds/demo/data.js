@@ -1,7 +1,7 @@
 // Content for the demo seed (seeds/02_demo_data.js). Edit freely, then `npm run seed:demo-reset`.
 
 // All demo accounts use this password. Local demo data only: the seed refuses to run elsewhere.
-const DEMO_PASSWORD = "demo12345";
+const DEMO_PASSWORD = "Demo@12345";
 
 // [email name, handle, plan, role]. Emails are <name>@demo.test. Profiles are in PROFILES below.
 const USERS = [

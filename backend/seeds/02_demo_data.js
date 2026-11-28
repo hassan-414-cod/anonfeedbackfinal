@@ -85,7 +85,14 @@ exports.seed = async (knex) => {
   await knex.transaction(async (trx) => {
     /* ---------------------------------------------------------- users */
     const users = [];
-    for (const [i, [name, handle, plan, role]] of data.USERS.entries()) {
+    const numbers = new Set(); // anonymous numbers: random length, no two alike
+    for (const [name, handle, plan, role] of data.USERS) {
+      let anon_no;
+      do {
+        const digits = between(2, 9);
+        anon_no = between(10 ** (digits - 1), 10 ** digits - 1);
+      } while (numbers.has(anon_no));
+      numbers.add(anon_no);
       const created_at = ago(between(70 * 24, 130 * 24));
       const [{ id }] = await trx("accounts")
         .insert({ email: name + DOMAIN, password_hash, role, email_verified: true, created_at })
@@ -93,7 +100,7 @@ exports.seed = async (knex) => {
       const [display_name, field, headline, company, bio] = data.PROFILES[name];
       await trx("profiles").insert({
         account_id: id, handle, subscription_status: plan, created_at, onboarded: true,
-        anon_no: 1350 + i * 137, display_name, field, headline, company, bio,
+        anon_no, display_name, field, headline, company, bio,
       });
       users.push({ id, name, plan });
     }

@@ -5,7 +5,7 @@ const multer = require("multer");
 const env = require("../config/env");
 const { FREE_MAX_MB, PRO_MAX_MB } = require("../constants");
 const { ApiError } = require("../utils/errors");
-const { safeName } = require("../utils/uploads");
+const { ext } = require("../utils/uploads");
 const { isPro } = require("../services/auth");
 
 // Files stream straight to disk (no big buffers in memory). The size cap depends on the plan.
@@ -15,7 +15,8 @@ const storage = multer.diskStorage({
     fs.mkdirSync(dir, { recursive: true });
     cb(null, dir);
   },
-  filename: (_req, file, cb) => cb(null, `${crypto.randomUUID()}-${safeName(file.originalname)}`),
+  // The uploader's own file name is not kept anywhere.
+  filename: (_req, file, cb) => cb(null, `${crypto.randomUUID()}.${ext(file.originalname).replace(/[^a-z0-9]/g, "")}`),
 });
 
 const make = (mb) => multer({ storage, limits: { fileSize: mb * 1024 * 1024, files: 1 } }).single("file");

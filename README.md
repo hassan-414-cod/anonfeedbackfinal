@@ -41,6 +41,13 @@ images, PDFs and videos), reviews, chat messages and a few reports. Log in as `d
 `npm run seed:demo-reset` restores the demo data (your own accounts are left alone). The seed skips
 non-local and production databases; set `SEED_DEMO=false` to skip it locally too.
 
+## Email (verification codes and password reset)
+
+Signing up needs a 6 digit code sent by email, and so does a forgotten password (a link). Until SMTP is set
+up, both are **printed in the backend console**. To really send them, fill `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` in `backend/.env` (for Gmail: `smtp.gmail.com`, port 465 and an
+app password), then restart the backend.
+
 ## Database commands (run from the repo root, or inside `backend/` without the prefix)
 
 | Command | What it does |
@@ -78,5 +85,4 @@ backend/
   session cookie is `Secure`.
 - Replace `backend/src/services/storage.js` (local disk) with S3 / R2; it has three functions.
 - Remove `DEMO_BILLING` and the `/me/plan` route; set `subscription_status` from a payment webhook.
-- Swap the in-memory rate limiter (`utils/rateLimit.js`) for Redis; send real password-reset emails
-  (the link is currently printed in the backend console).
+- Swap the in-memory rate limiter (`utils/rateLimit.js`) for Redis; set the SMTP_* variables.

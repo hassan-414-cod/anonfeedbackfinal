@@ -8,6 +8,7 @@ const { parse } = require("../utils/validate");
 const { generateHandle } = require("../utils/handle");
 const { requireUser, requireNamed } = require("../middleware/auth");
 const auth = require("../services/auth");
+const { newName } = require("../utils/credentials");
 const { projectBase, projectList, feedbackBase, feedbackList } = require("../utils/serialize");
 
 const router = Router();
@@ -26,7 +27,7 @@ router.delete("/", requireUser, async (req, res) => {
 const optional = (max) => z.string().trim().max(max).transform((v) => v || null).optional();
 
 const profileSchema = z.object({
-  display_name: z.string().trim().min(2, "Enter your name.").max(60).optional(),
+  display_name: z.string().optional(), // same rules as sign up, checked below
   field: z.union([z.enum(FIELDS), z.literal("").transform(() => null)]).optional(),
   headline: optional(60),
   company: optional(60),
@@ -35,6 +36,7 @@ const profileSchema = z.object({
 
 router.patch("/profile", requireNamed, async (req, res) => {
   const changes = parse(profileSchema, req.body);
+  if (changes.display_name !== undefined) changes.display_name = newName(changes.display_name);
   await db("profiles").where({ account_id: req.user.id }).update({ ...changes, onboarded: true });
   res.json(auth.meJson(await auth.userById(req.user.id, req.user.anonymous)));
 });

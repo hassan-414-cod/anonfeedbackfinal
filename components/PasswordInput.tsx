@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { FieldError } from "./FormBits";
 
 /** A password field with a show / hide button. */
 export default function PasswordInput({
@@ -10,12 +11,16 @@ export default function PasswordInput({
   value,
   onChange,
   autoComplete,
+  placeholder = label,
+  error,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   autoComplete: "current-password" | "new-password";
+  placeholder?: string;
+  error?: string;
 }) {
   const [shown, setShown] = useState(false);
 
@@ -25,14 +30,14 @@ export default function PasswordInput({
       <div className="relative">
         <input
           id={id}
-          required
-          minLength={6}
           type={shown ? "text" : "password"}
           autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="field !pr-12"
-          placeholder="••••••••"
+          className={`field !pr-12 ${error ? "!border-alert" : ""}`}
+          placeholder={placeholder}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
         />
         <button
           type="button"
@@ -44,6 +49,7 @@ export default function PasswordInput({
           {shown ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
         </button>
       </div>
+      <FieldError id={id} message={error} />
     </div>
   );
 }

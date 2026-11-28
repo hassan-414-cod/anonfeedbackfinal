@@ -1,10 +1,11 @@
 const { ApiError } = require("../utils/errors");
-const { userFromRequest } = require("../services/auth");
+const { userFromRequest, keepSessionAlive } = require("../services/auth");
 
 /** Attach req.user (or null) on every request. */
-async function loadUser(req, _res, next) {
+async function loadUser(req, res, next) {
   try {
     req.user = await userFromRequest(req);
+    await keepSessionAlive(req, res, req.user);
     next();
   } catch (e) {
     next(e);

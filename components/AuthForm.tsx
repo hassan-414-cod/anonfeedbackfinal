@@ -1,11 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { EyeOff, Loader2 } from "lucide-react";
-import { authMessage, displayName } from "@/lib/helpers";
+import { displayName } from "@/lib/helpers";
 import { useAuth } from "@/lib/auth-context";
+import { emailError, nameError, passwordError } from "@/lib/validation";
+import { clearPendingSignup, readPendingSignup, savePendingSignup, type PendingSignup } from "@/lib/pending-signup";
 import PasswordInput from "./PasswordInput";
+import CodeStep from "./CodeStep";
+import ForgotPassword from "./ForgotPassword";
+import { FieldError, PasswordRules } from "./FormBits";
+
+type Field = "name" | "email" | "password" | "confirm";
+type Errors = Partial<Record<Field, string>>;
+
+const FIELD_ORDER: Field[] = ["name", "email", "password", "confirm"];
+/** Server answers that belong under one field. */
+const SERVER_FIELDS: Record<string, Field> = {
+  invalid_name: "name",
+  invalid_email: "email",
+  email_exists: "email",
+  weak_password: "password",
+};
+const JUST_VERIFIED = "af_login_email";
 
 export default function AuthForm({
   mode,
@@ -24,60 +42,124 @@ export default function AuthForm({
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [remember, setRemember] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState<"named" | "anonymous" | null>(null);
+  const [pending, setPending] = useState<PendingSignup | null>(null); // waiting for the code
+  const [forgot, setForgot] = useState(false);
+  const closeForgot = useCallback(() => setForgot(false), []);
 
   // The email is kept when switching between the two forms; passwords are not.
   useEffect(() => {
     setPassword("");
     setConfirm("");
+    setErrors({});
     setError("");
+    if (mode === "signup") {
+      // A reload in the middle of signing up comes back to the code screen.
+      const saved = readPendingSignup();
+      setPending(saved);
+      if (saved) {
+        setName(saved.name);
+        setEmail(saved.email);
+      }
+    } else {
+      setPending(null);
+      const verified = sessionStorage.getItem(JUST_VERIFIED);
+      if (verified) {
+        sessionStorage.removeItem(JUST_VERIFIED);
+        setEmail(verified);
+      }
+    }
   }, [mode]);
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    // Which button was pressed (Enter presses the first one: a normal log in).
-    const anonymous = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "anonymous";
-    setError("");
-    if (!isLogin && password !== confirm) {
-      setError("The two passwords don't match.");
-      return;
-    }
+  const edit = (field: Field, set: (v: string) => void) => (value: string) => {
+    set(value);
+    setErrors((e) => ({ ...e, [field]: undefined }));
+  };
 
-    setLoading(anonymous ? "anonymous" : "named");
+  /** Show the messages and put the cursor in the first field that has one. */
+  const reject = (found: Errors) => {
+    setErrors(found);
+    const first = FIELD_ORDER.find((f) => found[f]);
+    if (first) document.getElementById(`auth-${first}`)?.focus();
+    return !!first;
+  };
+
+  const mismatch = !isLogin && confirm && password !== confirm ? "Password doesn't match" : "";
+
+  const signUp = async () => {
+    const found: Errors = {
+      name: nameError(name),
+      email: emailError(email),
+      password: passwordError(password),
+      confirm: !confirm ? "Please confirm your password." : password !== confirm ? "Password doesn't match" : "",
+    };
+    if (reject(found)) return;
+
+    setLoading("named");
     try {
-      if (isLogin) {
-        const { profile } = await api("/auth/login", { json: { email, password, remember, anonymous } });
-        await refreshProfile();
-        toast(`Logged in as ${displayName(profile)}.`, "success");
-        onDone();
-      } else {
-        await api("/auth/signup", { json: { name, email, password } });
-        toast("Account created. Log in to continue.", "success");
-        onModeChange("login");
-      }
+      const res = await api<{ ticket: string; email: string }>("/auth/signup", { json: { name, email, password } });
+      const next = { ticket: res.ticket, email: res.email, name };
+      savePendingSignup(next);
+      setPassword("");
+      setConfirm("");
+      setPending(next);
     } catch (err: any) {
-      setError(authMessage(err));
+      const field = SERVER_FIELDS[err?.code];
+      if (field) reject({ [field]: err.message });
+      else setError(err?.message || "Something went wrong. Try again.");
     } finally {
       setLoading(null);
     }
   };
 
-  const reset = async () => {
-    if (!email) {
-      setError("Enter your email above first, then press reset again.");
-      return;
-    }
+  const logIn = async (anonymous: boolean) => {
+    if (reject({ email: emailError(email), password: password ? "" : "Please enter your password." })) return;
+
+    setLoading(anonymous ? "anonymous" : "named");
     try {
-      await api("/auth/password-reset", { json: { email } });
-      toast("If that account exists, a reset link was created. No email service yet: it's printed in the backend console.", "success");
-      setError("");
+      const { profile } = await api("/auth/login", { json: { email, password, remember, anonymous } });
+      await refreshProfile();
+      toast(`Logged in as ${displayName(profile)}.`, "success");
+      onDone();
     } catch (err: any) {
-      setError(authMessage(err));
+      setError(err?.message || "Something went wrong. Try again.");
+    } finally {
+      setLoading(null);
     }
   };
 
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
+    // Which button was pressed (Enter presses the first one: a normal log in).
+    const anonymous = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "anonymous";
+    if (isLogin) logIn(anonymous);
+    else signUp();
+  };
+
   const spinner = <Loader2 className="h-5 w-5 animate-spin" />;
+
+  if (!isLogin && pending) {
+    return (
+      <CodeStep
+        key={pending.ticket}
+        ticket={pending.ticket}
+        email={pending.email}
+        onChangeEmail={() => {
+          clearPendingSignup();
+          setPending(null);
+        }}
+        onVerified={() => {
+          clearPendingSignup();
+          sessionStorage.setItem(JUST_VERIFIED, pending.email);
+          toast("Account created. Log in to continue.", "success");
+          onModeChange("login");
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -89,21 +171,21 @@ export default function AuthForm({
           {error}
         </div>
       )}
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-4">
         {!isLogin && (
           <div>
             <label className="label" htmlFor="auth-name">Name</label>
             <input
               id="auth-name"
-              required
-              minLength={2}
               maxLength={60}
               autoComplete="name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="field"
-              placeholder="Your name"
+              onChange={(e) => edit("name", setName)(e.target.value)}
+              className={`field ${errors.name ? "!border-alert" : ""}`}
+              placeholder="Name"
+              aria-invalid={!!errors.name}
             />
+            <FieldError id="auth-name" message={errors.name} />
           </div>
         )}
         <div>
@@ -112,29 +194,35 @@ export default function AuthForm({
           </label>
           <input
             id="auth-email"
-            required
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="field"
-            placeholder="you@example.com"
+            onChange={(e) => edit("email", setEmail)(e.target.value)}
+            className={`field ${errors.email ? "!border-alert" : ""}`}
+            placeholder="Email"
+            aria-invalid={!!errors.email}
           />
+          <FieldError id="auth-email" message={errors.email} />
         </div>
-        <PasswordInput
-          id="auth-password"
-          label="Password"
-          value={password}
-          onChange={setPassword}
-          autoComplete={isLogin ? "current-password" : "new-password"}
-        />
+        <div>
+          <PasswordInput
+            id="auth-password"
+            label="Password"
+            value={password}
+            onChange={edit("password", setPassword)}
+            autoComplete={isLogin ? "current-password" : "new-password"}
+            error={errors.password}
+          />
+          {!isLogin && <PasswordRules password={password} />}
+        </div>
         {!isLogin && (
           <PasswordInput
             id="auth-confirm"
             label="Confirm password"
             value={confirm}
-            onChange={setConfirm}
+            onChange={edit("confirm", setConfirm)}
             autoComplete="new-password"
+            error={mismatch || errors.confirm}
           />
         )}
 
@@ -150,7 +238,7 @@ export default function AuthForm({
                 />
                 Remember me
               </label>
-              <button type="button" onClick={reset} className="text-xs text-fog hover:text-paper underline">
+              <button type="button" onClick={() => setForgot(true)} className="text-xs text-fog hover:text-paper underline">
                 Forgot password?
               </button>
             </div>
@@ -180,6 +268,7 @@ export default function AuthForm({
           {isLogin ? "Create an account" : "Log in"}
         </button>
       </div>
+      {forgot && <ForgotPassword initialEmail={email} onClose={closeForgot} />}
     </>
   );
 }

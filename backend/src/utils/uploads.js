@@ -27,6 +27,5 @@ const INLINE_SAFE = new Set([
 ]);
 
 const ext = (name) => path.extname(name).slice(1).toLowerCase();
-const safeName = (name) => name.replace(/[^\w.\-]/g, "_").slice(-100) || "file";
 
-module.exports = { UPLOAD_TYPES, INLINE_SAFE, ext, safeName };
+module.exports = { UPLOAD_TYPES, INLINE_SAFE, ext };

@@ -9,7 +9,7 @@ const { notFound, errorHandler } = require("./middleware/error");
 const app = express();
 
 app.disable("x-powered-by");
-app.set("trust proxy", 1); // real client IP behind the Next.js proxy / a load balancer
+app.set("trust proxy", env.trustProxy); // don't believe forwarded addresses unless a proxy is configured
 
 app.use(cors({ origin: env.frontendOrigins, credentials: true }));
 app.use(cookieParser());

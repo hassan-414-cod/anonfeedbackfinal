@@ -2,7 +2,7 @@ const env = require("./config/env");
 const db = require("./db");
 const app = require("./app");
 
-const server = app.listen(env.port, () => {
+const server = app.listen(env.port, env.host, () => {
   console.log(`AnonFeedback API listening on http://localhost:${env.port}`);
 });
 

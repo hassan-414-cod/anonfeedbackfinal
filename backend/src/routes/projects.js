@@ -1,11 +1,13 @@
 const fs = require("fs");
+const path = require("path");
 const { Router } = require("express");
 const { z } = require("zod");
 const db = require("../db");
 const { CATEGORIES, CURRENCIES } = require("../constants");
 const { ApiError } = require("../utils/errors");
 const { parse, UUID } = require("../utils/validate");
-const { UPLOAD_TYPES, INLINE_SAFE, ext, safeName } = require("../utils/uploads");
+const { UPLOAD_TYPES, INLINE_SAFE, ext } = require("../utils/uploads");
+const { downloadName } = require("../utils/identity");
 const { projectBase, projectList, feedbackBase, feedbackList } = require("../utils/serialize");
 const { requireUser } = require("../middleware/auth");
 const { uploadFile } = require("../middleware/upload");
@@ -94,7 +96,7 @@ router.post("/", requireUser, uploadFile, async (req, res) => {
       if (!contentType) throw new ApiError(415, "file_type", `That file type isn't allowed for ${input.type} projects.`);
       fileRow = {
         storage_key: `projects/${req.user.id}/${file.filename}`,
-        file_name: safeName(file.originalname),
+        file_name: `upload.${ext(file.originalname)}`, // the original name is not kept
         content_type: contentType,
         size_bytes: file.size,
       };
@@ -179,8 +181,9 @@ router.get("/:id/file", async (req, res) => {
   const row = UUID.test(req.params.id)
     ? await db("projects as p")
         .join("project_files as f", "f.project_id", "p.id")
+        .join("profiles as pr", "pr.account_id", "p.owner_id")
         .where("p.id", req.params.id)
-        .first("p.owner_id", "p.visibility", "p.download_permission", "p.hidden_at", "f.storage_key", "f.file_name", "f.content_type")
+        .first("p.title", "p.anonymous", "pr.anon_no", "pr.handle", "pr.display_name", "p.owner_id", "p.visibility", "p.download_permission", "p.hidden_at", "f.storage_key", "f.file_name", "f.content_type")
     : null;
   const isOwner = !!req.user && !!row && req.user.id === row.owner_id;
   const staff = isStaff(req.user);
@@ -211,11 +214,18 @@ router.get("/:id/file", async (req, res) => {
   }
 
   const inline = INLINE_SAFE.has(row.content_type) && !wantsDownload;
+  const name = downloadName({
+    anonymous: row.anonymous, anonNo: row.anon_no, name: row.display_name || row.handle,
+    title: row.title, extension: path.extname(row.file_name).toLowerCase(),
+  });
+  // Plain ASCII for old browsers, plus the exact (possibly non-English) name.
+  const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   res.status(status).set({
     "Content-Type": row.content_type,
     "Content-Length": String(end - start + 1),
     "Accept-Ranges": "bytes",
-    "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${row.file_name}"`,
+    "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encoded}`,
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "sandbox",
     "Cache-Control": "private, max-age=0, must-revalidate",
