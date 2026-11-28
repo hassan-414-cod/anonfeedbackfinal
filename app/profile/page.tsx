@@ -83,6 +83,23 @@ export default function ProfilePage() {
     }
   };
 
+  const deleteAccount = async () => {
+    if (
+      !window.confirm(
+        "Delete your account? Your projects, files, reviews and messages are removed for good. This can't be undone.",
+      )
+    )
+      return;
+    try {
+      await api("/me", { method: "DELETE" });
+      await refreshProfile();
+      toast("Account deleted.", "success");
+    } catch (err) {
+      console.error(err);
+      toast("Couldn't delete your account.", "error");
+    }
+  };
+
   if (!user) {
     return <Gate message="Log in to see your anonymous profile." />;
   }
@@ -122,6 +139,9 @@ export default function ProfilePage() {
               </Link>
               <button onClick={burnIdentity} disabled={burning} className="chip hover:text-alert hover:border-alert/50">
                 <RefreshCw className={`w-3 h-3 ${burning ? "animate-spin" : ""}`} /> burn identity
+              </button>
+              <button onClick={deleteAccount} className="chip hover:text-alert hover:border-alert/50">
+                <Trash2 className="w-3 h-3" /> delete account
               </button>
             </div>
           </div>

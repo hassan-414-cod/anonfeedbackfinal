@@ -30,12 +30,12 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-8 min-w-0">
           <Logo />
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main">
+          <nav className="hidden xl:flex items-center gap-1" aria-label="Main">
             {LINKS.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                className={`px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                   isActive(l.href)
                     ? "text-acid bg-acid/10"
                     : "text-fog hover:text-paper hover:bg-panel-2"
@@ -100,7 +100,7 @@ export default function Navbar() {
           )}
 
           <button
-            className="lg:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
+            className="xl:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
@@ -111,7 +111,7 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="lg:hidden border-t border-line bg-ink fade-up">
+        <div className="xl:hidden border-t border-line bg-ink fade-up">
           <nav className="max-w-7xl mx-auto px-4 py-3 flex flex-col" aria-label="Mobile">
             {LINKS.map((l) => (
               <Link
@@ -130,6 +130,11 @@ export default function Navbar() {
                 <Link href="/profile" className="px-3 py-3 rounded-lg font-semibold">
                   Profile
                 </Link>
+                {user.role && user.role !== "user" && (
+                  <Link href="/admin" className="px-3 py-3 rounded-lg font-semibold">
+                    Admin
+                  </Link>
+                )}
                 <button
                   onClick={logout}
                   className="px-3 py-3 rounded-lg font-semibold text-left text-alert"

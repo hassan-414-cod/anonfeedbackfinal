@@ -47,7 +47,7 @@ export default function AuthForm({
     }
     try {
       await api("/auth/password-reset", { json: { email } });
-      toast("Password reset email sent.", "success");
+      toast("If that account exists, a reset link was created. No email service yet: it's printed in the backend console.", "success");
       setError("");
     } catch (err: any) {
       setError(authMessage(err));

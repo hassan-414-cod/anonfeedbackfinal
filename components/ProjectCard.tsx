@@ -28,7 +28,7 @@ export function ProjectCover({
       ) : (
         <div
           className="w-full h-full flex items-end p-4"
-          style={{ background: `linear-gradient(135deg, ${a}33, ${b}55)` }}
+          style={{ background: `linear-gradient(135deg, ${a.replace(")", " / 0.25)")}, ${b.replace(")", " / 0.4)")})` }}
         >
           <span className="mono text-[10px] uppercase tracking-widest text-paper/70">
             {project.type || "project"} · no preview
