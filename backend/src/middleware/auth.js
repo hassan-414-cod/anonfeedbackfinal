@@ -5,7 +5,8 @@ const { userFromRequest, keepSessionAlive } = require("../services/auth");
 async function loadUser(req, res, next) {
   try {
     req.user = await userFromRequest(req);
-    await keepSessionAlive(req, res, req.user);
+    // The frontend server only looks (x-session-peek); the browser's own requests extend the session.
+    if (req.get("x-session-peek") !== "1") await keepSessionAlive(req, res, req.user);
     next();
   } catch (e) {
     next(e);

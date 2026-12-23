@@ -8,7 +8,6 @@ import { useAuth } from "@/lib/auth-context";
 import { passwordError } from "@/lib/validation";
 import PasswordInput from "@/components/PasswordInput";
 import ForgotPassword from "@/components/ForgotPassword";
-import { PasswordRules } from "@/components/FormBits";
 
 function ResetForm() {
   const token = useSearchParams().get("token") || "";
@@ -17,7 +16,9 @@ function ResetForm() {
   const [link, setLink] = useState<"checking" | "ok" | "bad">("checking");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
+  const [serverError, setServerError] = useState(""); // a refused password
+  const [tried, setTried] = useState(false);
+  const [passwordLeft, setPasswordLeft] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [forgot, setForgot] = useState(false);
@@ -30,18 +31,18 @@ function ResetForm() {
       .catch(() => setLink("bad"));
   }, [token]);
 
-  const mismatch = confirm && password !== confirm ? "Password doesn't match" : "";
+  const mismatch = password !== confirm && (confirm || (passwordLeft && password)) ? "Password doesn't match" : "";
+  const passwordMessage = (tried && passwordError(password)) || serverError;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const found = {
-      password: passwordError(password),
-      confirm: !confirm ? "Please confirm your password." : password !== confirm ? "Password doesn't match" : "",
-    };
-    setErrors(found);
-    if (found.password || found.confirm) {
-      document.getElementById(found.password ? "new-password" : "confirm-password")?.focus();
+    setServerError("");
+    setTried(true);
+    setPasswordLeft(true);
+    const weak = passwordError(password);
+    if (weak || password !== confirm) {
+      document.getElementById(weak ? "new-password" : "confirm-password")?.focus();
       return;
     }
     setLoading(true);
@@ -52,7 +53,7 @@ function ResetForm() {
       router.push("/login");
     } catch (err: any) {
       if (err?.code === "invalid_token") setLink("bad");
-      else if (err?.code === "weak_password" || err?.code === "same_password") setErrors({ password: err.message });
+      else if (err?.code === "weak_password" || err?.code === "same_password") setServerError(err.message);
       else setError(err?.message || "Something went wrong. Try again.");
       setLoading(false);
     }
@@ -80,23 +81,20 @@ function ResetForm() {
                 value={password}
                 onChange={(v) => {
                   setPassword(v);
-                  setErrors((x) => ({ ...x, password: undefined }));
+                  setServerError("");
                 }}
+                onBlur={() => setPasswordLeft(true)}
                 autoComplete="new-password"
-                error={errors.password}
+                error={passwordMessage}
               />
-              <PasswordRules password={password} />
             </div>
             <PasswordInput
               id="confirm-password"
               label="Confirm password"
               value={confirm}
-              onChange={(v) => {
-                setConfirm(v);
-                setErrors((x) => ({ ...x, confirm: undefined }));
-              }}
+              onChange={setConfirm}
               autoComplete="new-password"
-              error={mismatch || errors.confirm}
+              error={mismatch}
             />
             <button disabled={loading} className="btn btn-acid w-full h-12">
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Set password"}

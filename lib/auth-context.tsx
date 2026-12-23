@@ -15,6 +15,8 @@ export interface User {
   role?: "user" | "moderator" | "admin";
 }
 
+export type Session = { user: User | null; profile: any | null };
+
 type AuthMode = "login" | "signup";
 type ToastKind = "success" | "error" | "info";
 
@@ -44,10 +46,14 @@ const AuthContext = createContext<AuthContextType>({
   toasts: [],
 });
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+// Keeps the same object when nothing changed, so pages don't load their data twice.
+const keepIfSame = <T,>(next: T) => (prev: T) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
+
+export function AuthProvider({ children, initial }: { children: React.ReactNode; initial?: Session }) {
+  // `initial` is what the server already found out while building the page.
+  const [user, setUser] = useState<User | null>(initial?.user ?? null);
+  const [userProfile, setUserProfile] = useState<any | null>(initial?.profile ?? null);
+  const [loading, setLoading] = useState(!initial);
   const [authModal, setAuthModal] = useState<{ open: boolean; mode: AuthMode }>(
     { open: false, mode: "signup" },
   );
@@ -63,9 +69,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     try {
-      const me = await api<{ user: User | null; profile: any | null }>("/me");
-      setUser(me.user);
-      setUserProfile(me.profile);
+      const me = await api<Session>("/me");
+      setUser(keepIfSame(me.user));
+      setUserProfile(keepIfSame(me.profile));
     } catch (error) {
       console.error("Error fetching user profile:", error);
     }
