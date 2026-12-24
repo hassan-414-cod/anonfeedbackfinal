@@ -47,7 +47,12 @@ Anyone who clones the repo gets the identical database with `npm run db:setup`.
 ## Structure
 
 ```
-app/, components/, lib/, hooks/    Next.js frontend (lib/api.ts is the browser API client)
+app/                             pages: address, title and which feature to show, nothing else
+features/<name>/                 one folder per part of the site (project, dashboard, messages, auth…)
+components/                      shared pieces: ui/ (buttons, fields, dialogs), layout/, person/, project/, chat/
+services/                        every call to the backend, by subject (built on lib/api.ts)
+hooks/, lib/, types/             shared hooks, helpers and constants, and the API's types
+mocks/                           sample data and a stand-in backend (NEXT_PUBLIC_MOCK_API=1)
 backend/
   migrations/                      Knex migrations (tables, enums, triggers)
   seeds/                           default data (the 4 chat rooms)

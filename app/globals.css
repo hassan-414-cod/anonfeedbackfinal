@@ -22,7 +22,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Light theme: same tokens, new values. Toggled by components/ThemeToggle.tsx. */
+/* Light theme: same tokens, new values. Toggled by hooks/use-theme.ts. */
 :root[data-theme="light"] {
   color-scheme: light;
   --color-bg: #f6f6f1;
@@ -64,6 +64,12 @@ body {
   background-attachment: fixed;
   overflow-x: hidden;
 }
+/* The sample-data bar on phones (components/layout/SiteChrome.tsx); full-height panels subtract it. */
+@media (width < 40rem) {
+  body:has([data-sample-strip]) {
+    --strip: 1.85rem;
+  }
+}
 
 ::selection {
   background: var(--color-acid);
@@ -81,11 +87,16 @@ button:disabled {
   cursor: not-allowed;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-acid);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-acid);
+    outline-offset: 2px;
+  }
 }
 
+/* Shared looks. They sit in the components layer, so a Tailwind class on the element wins:
+   `btn px-3` or `btn max-sm:hidden` just work. */
+@layer components {
 /* form controls */
 .field {
   width: 100%;
@@ -104,6 +115,12 @@ button:disabled {
 .field:focus {
   border-color: var(--color-acid);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-acid) 12%, transparent);
+}
+/* Below 16px, iPhones zoom the page when a field is tapped. */
+@media (max-width: 40rem) {
+  .field {
+    font-size: 1rem;
+  }
 }
 select.field option {
   background: var(--color-panel);
@@ -189,6 +206,8 @@ select.field option {
   color: var(--color-fog);
 }
 
+}
+
 /* redacted text effect */
 .redacted {
   background: var(--color-paper);
@@ -264,6 +283,7 @@ select.field option {
   background: var(--color-acid);
   animation: pulse-dot 2s infinite;
 }
+
 
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { scrollbar-width: none; }

@@ -6,8 +6,8 @@ import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { passwordError } from "@/lib/validation";
-import PasswordInput from "@/components/PasswordInput";
-import ForgotPassword from "@/components/ForgotPassword";
+import PasswordInput from "@/features/auth/PasswordInput";
+import ForgotPassword from "@/features/auth/ForgotPassword";
 
 function ResetForm() {
   const token = useSearchParams().get("token") || "";

@@ -3,7 +3,7 @@
  *
  * To hide a module, add its path here (e.g. "/rooms" also hides "/rooms/123").
  * middleware.ts then sends those URLs to the home page. Remember to take its link out of
- * components/Navbar.tsx and components/Footer.tsx too.
+ * components/layout/nav-links.ts too.
  */
 const HIDDEN_PATHS: string[] = [];
 

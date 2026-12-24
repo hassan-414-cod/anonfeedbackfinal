@@ -36,7 +36,7 @@ const notOpenYet = () =>
   new ApiClientError(503, "preview", "Accounts aren't open yet. Use \"Try the sample account\" to look around.");
 
 async function viaMock<T>(path: string, method: string, body?: unknown): Promise<T> {
-  const { mockApi, MockError } = await import("./mock-api");
+  const { mockApi, MockError } = await import("@/mocks/api");
   try {
     return await mockApi(path, method, body);
   } catch (e) {

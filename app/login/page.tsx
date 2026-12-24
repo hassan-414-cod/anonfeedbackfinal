@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import AuthForm from "@/components/AuthForm";
+import AuthForm from "@/features/auth/AuthForm";
 
 export default function LoginPage() {
   const router = useRouter();

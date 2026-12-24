@@ -10,6 +10,10 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Old address of the upload form.
+  async redirects() {
+    return [{ source: "/upload", destination: "/projects?tab=new", permanent: false }];
+  },
   // The browser only talks to this origin; /api/* is forwarded to the Express backend.
   async rewrites() {
     const backend = process.env.BACKEND_URL || "http://localhost:4000";

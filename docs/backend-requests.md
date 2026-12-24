@@ -5,7 +5,7 @@ build a **profile** (real name *or* anonymous), **connect**, **message each othe
 Owners choose whether each project is **public or hidden**.
 
 Every screen below already works in the browser against sample data (`NEXT_PUBLIC_MOCK_API=1`,
-see `lib/mock-api.ts`). That file is the most exact description of the shapes the UI expects:
+see `mocks/api.ts`). That file is the most exact description of the shapes the UI expects:
 each new endpoint there returns what the real one should. Existing endpoints keep working as they are.
 
 Paths are relative to `/api`. "Person" means the public person shape in section 1.
@@ -125,8 +125,8 @@ Tables: `conversations (id, user_a, user_b, last_message_at)` and
 | POST | `/conversations/:handle` | body `{ text, project_id? }` → `{ message }`. Max 2000 chars, ~1 msg/sec rate limit |
 
 `project_id` is set when the chat starts from "Contact seller" on a project for sale. The UI polls
-the open thread every 5 s; a WebSocket/SSE stream can replace that later. Messages must be reportable
-(`POST /reports` with `target_type: "message"`), and people should be able to block someone (later).
+the open thread every 5 s; a WebSocket/SSE stream can replace that later. Messages must be reportable:
+`POST /reports` needs a new `target_type: "direct_message"` (`message` already means a chat-room message), and people should be able to block someone (later).
 
 ## 6. Downloads on request, views/downloads stats, buyers *(new)*
 
@@ -148,6 +148,7 @@ the open thread every 5 s; a WebSocket/SSE stream can replace that later. Messag
 | POST | `/projects/:id/buy-requests` | body `{ offer?, message }`. Only when `for_sale`, not the owner, one open offer per person (409) |
 | GET | `/me/download-requests` | requests on **my** projects: `{ requests: [{ id, status, message, created_at, project: { id, title }, person: Person }] }` |
 | GET | `/me/buy-requests` | offers on my projects: same shape plus `offer`, `currency`, and `project.price/currency` |
+| GET | `/me/sent-requests` | what **I** asked for (dashboard → Sent): download requests and offers together, newest first. Same shape as the two above plus `kind: "download" \| "buy"`; `person` is the project's owner |
 | PATCH | `/download-requests/:id` | owner only, body `{ status: "approved" \| "declined" }` |
 | PATCH | `/buy-requests/:id` | owner only, body `{ status: "accepted" \| "declined" }` |
 
@@ -180,6 +181,7 @@ have it in Express, move it to the backend with the same checks and delete the N
 
 ## 8. Not needed yet, nice later
 
-- An unread message count in `GET /me` (for a badge on "Messages" in the navbar).
-- Notifications for new connection requests and messages.
+- One `GET /me/activity` for the bell in the navbar. Today the page adds it up itself from `/conversations`,
+  `/connections`, `/me/download-requests`, `/me/buy-requests` and my projects (features/activity/activity-context.tsx).
+- Which comments the owner has seen. That is remembered in the browser for now, so it isn't shared between devices.
 - Paid checkout for project sales (right now buyers and sellers agree it in chat).
