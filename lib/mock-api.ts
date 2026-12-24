@@ -1,10 +1,11 @@
 /**
  * Sample-data mode for frontend work without the Express backend.
  *
- * Turned on only by NEXT_PUBLIC_MOCK_API=1 (see .env.local). It answers the same paths as the
+ * Turned on by NEXT_PUBLIC_MOCK_API=1 (see .env.local). It answers the same paths as the
  * real API (see backend/API.md), plus the new ones the redesigned UI needs (documented in
  * docs/backend-requests.md). Data lives in memory and in localStorage, so it survives a reload.
- * It is never used in production builds unless that variable is set there.
+ * The live site uses it too, starting logged out, until there is a backend
+ * (SAMPLE_PREVIEW in lib/api.ts).
  */
 
 import { generateHandle } from "./helpers";
@@ -21,7 +22,10 @@ export class MockError extends Error {
   }
 }
 
-const KEY = "af-mock-v2";
+/** The live site without a backend (SAMPLE_PREVIEW in lib/api.ts): visitors start logged out. */
+const PREVIEW = process.env.NEXT_PUBLIC_MOCK_API !== "1";
+const KEY = PREVIEW ? "af-preview-v1" : "af-mock-v2";
+const SAMPLE_USER = "QuietOwl#2048";
 /** The emailed sign-up code, in sample mode only. */
 export const SAMPLE_CODE = "123456";
 const now = Date.now();
@@ -111,7 +115,7 @@ function seed() {
   ];
 
   return {
-    me: "QuietOwl#2048" as string | null,
+    me: (PREVIEW ? null : SAMPLE_USER) as string | null,
     people, projects, feedback, connections, messages, rooms, roomMessages, downloadRequests, buyRequests,
     pendingSignups: [] as Json[],
     seq: 100,
@@ -143,7 +147,8 @@ function save() {
 }
 export function resetMockData() {
   state = seed();
-  save();
+  if (PREVIEW) localStorage.removeItem(KEY);
+  else save();
 }
 const id = (p: string) => `${p}${++db().seq}`;
 
@@ -294,7 +299,8 @@ export async function mockApi(path: string, method: string, body?: any): Promise
   const [a, b, c] = parts;
 
   const out = route();
-  save();
+  // Visitors who only look keep getting the latest samples; saving starts with the sample account.
+  if (!PREVIEW || s.me || localStorage.getItem(KEY)) save();
   return out;
 
   function route(): any {
@@ -337,6 +343,10 @@ export async function mockApi(path: string, method: string, body?: any): Promise
       return meJson();
     }
     if (a === "auth" && b === "password-reset" && c === "check") return { valid: true };
+    if (a === "auth" && b === "sample") {
+      s.me = s.people[0].handle; // the sample user, even if their handle was changed
+      return meJson();
+    }
     if (a === "auth" && b === "logout") {
       s.me = null;
       return { ok: true };

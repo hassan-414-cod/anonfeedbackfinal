@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import SampleLogin from "./SampleLogin";
 
 export default function Gate({ message }: { message: string }) {
   const { openAuth, loading } = useAuth();
@@ -24,6 +25,7 @@ export default function Gate({ message }: { message: string }) {
         <button onClick={() => openAuth("login")} className="btn btn-ghost">
           I have an account
         </button>
+        <SampleLogin />
       </div>
     </div>
   );

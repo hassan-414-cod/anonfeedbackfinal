@@ -25,6 +25,16 @@ async function parse(res: Response) {
 /** Sample-data mode for frontend work without the backend (NEXT_PUBLIC_MOCK_API=1). */
 export const MOCK_MODE = process.env.NEXT_PUBLIC_MOCK_API === "1";
 
+/**
+ * The live site before it has a backend (see next.config.mjs): everyone sees the sample projects,
+ * even logged out. "Try the sample account" makes them editable, saved only in that person's browser.
+ * Real sign-up and login stay closed, so nobody types a real password into a demo.
+ */
+export const SAMPLE_PREVIEW = !MOCK_MODE && process.env.NEXT_PUBLIC_SAMPLE_PROJECTS === "1";
+
+const notOpenYet = () =>
+  new ApiClientError(503, "preview", "Accounts aren't open yet. Use \"Try the sample account\" to look around.");
+
 async function viaMock<T>(path: string, method: string, body?: unknown): Promise<T> {
   const { mockApi, MockError } = await import("./mock-api");
   try {
@@ -36,7 +46,8 @@ async function viaMock<T>(path: string, method: string, body?: unknown): Promise
 }
 
 export async function api<T = any>(path: string, init?: { method?: string; json?: unknown }): Promise<T> {
-  if (MOCK_MODE) {
+  if (SAMPLE_PREVIEW && /^\/auth\/(signup|login|password-reset)/.test(path)) throw notOpenYet();
+  if (MOCK_MODE || SAMPLE_PREVIEW) {
     return viaMock<T>(path, init?.method || (init?.json !== undefined ? "POST" : "GET"), init?.json);
   }
   const res = await fetch(`/api${path}`, {
@@ -51,7 +62,7 @@ export async function api<T = any>(path: string, init?: { method?: string; json?
 
 /** Multipart upload with progress (fetch can't report upload progress). */
 export function upload<T = any>(path: string, form: FormData, onProgress?: (pct: number) => void): Promise<T> {
-  if (MOCK_MODE) {
+  if (MOCK_MODE || SAMPLE_PREVIEW) {
     onProgress?.(100);
     return viaMock<T>(path, "POST", Object.fromEntries(form.entries()));
   }
