@@ -1,29 +1,60 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
-import { authMessage } from "@/lib/helpers";
+import { useAuth } from "@/lib/auth-context";
+import { passwordError } from "@/lib/validation";
+import PasswordInput from "@/components/PasswordInput";
+import ForgotPassword from "@/components/ForgotPassword";
 
 function ResetForm() {
   const token = useSearchParams().get("token") || "";
+  const router = useRouter();
+  const { toast, refreshProfile } = useAuth();
+  const [link, setLink] = useState<"checking" | "ok" | "bad">("checking");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [serverError, setServerError] = useState(""); // a refused password
+  const [tried, setTried] = useState(false);
+  const [passwordLeft, setPasswordLeft] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const closeForgot = useCallback(() => setForgot(false), []);
+
+  useEffect(() => {
+    if (!token) return setLink("bad");
+    api<{ valid: boolean }>("/auth/password-reset/check", { json: { token } })
+      .then(({ valid }) => setLink(valid ? "ok" : "bad"))
+      .catch(() => setLink("bad"));
+  }, [token]);
+
+  const mismatch = password !== confirm && (confirm || (passwordLeft && password)) ? "Password doesn't match" : "";
+  const passwordMessage = (tried && passwordError(password)) || serverError;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setServerError("");
+    setTried(true);
+    setPasswordLeft(true);
+    const weak = passwordError(password);
+    if (weak || password !== confirm) {
+      document.getElementById(weak ? "new-password" : "confirm-password")?.focus();
+      return;
+    }
     setLoading(true);
     try {
       await api("/auth/password-reset/confirm", { json: { token, password } });
-      setDone(true);
-    } catch (err) {
-      setError(authMessage(err));
-    } finally {
+      await refreshProfile(); // every session was ended, maybe this one too
+      toast("Password updated. Log in with it.", "success");
+      router.push("/login");
+    } catch (err: any) {
+      if (err?.code === "invalid_token") setLink("bad");
+      else if (err?.code === "weak_password" || err?.code === "same_password") setServerError(err.message);
+      else setError(err?.message || "Something went wrong. Try again.");
       setLoading(false);
     }
   };
@@ -32,28 +63,40 @@ function ResetForm() {
     <div className="flex flex-col flex-grow items-center px-4 py-16 w-full">
       <div className="w-full max-w-md card p-6 sm:p-10">
         <h1 className="text-3xl font-black tracking-tight mb-1">New password</h1>
-        {done ? (
+        {link === "checking" ? (
+          <div className="py-10 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-acid" /></div>
+        ) : link === "bad" ? (
           <>
-            <p className="text-fog text-sm mb-6">Password updated. Log in with it.</p>
-            <Link href="/login" className="btn btn-acid">Log in</Link>
+            <p className="text-fog text-sm mt-2 mb-6">This reset link is invalid or expired.</p>
+            <button onClick={() => setForgot(true)} className="btn btn-acid">Send a new link</button>
+            {forgot && <ForgotPassword onClose={closeForgot} />}
           </>
         ) : (
-          <form onSubmit={submit} className="space-y-4 mt-6">
+          <form onSubmit={submit} noValidate className="space-y-4 mt-6">
             {error && <div role="alert" className="bg-alert/10 border border-alert/40 text-alert p-3 rounded-lg text-sm">{error}</div>}
             <div>
-              <label className="label" htmlFor="new-password">Password</label>
-              <input
+              <PasswordInput
                 id="new-password"
-                type="password"
-                required
-                minLength={6}
+                label="New password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="field"
+                onChange={(v) => {
+                  setPassword(v);
+                  setServerError("");
+                }}
+                onBlur={() => setPasswordLeft(true)}
                 autoComplete="new-password"
+                error={passwordMessage}
               />
             </div>
-            <button disabled={loading || !token} className="btn btn-acid w-full h-12">
+            <PasswordInput
+              id="confirm-password"
+              label="Confirm password"
+              value={confirm}
+              onChange={setConfirm}
+              autoComplete="new-password"
+              error={mismatch}
+            />
+            <button disabled={loading} className="btn btn-acid w-full h-12">
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Set password"}
             </button>
           </form>

@@ -22,6 +22,8 @@ export class MockError extends Error {
 }
 
 const KEY = "af-mock-v2";
+/** The emailed sign-up code, in sample mode only. */
+export const SAMPLE_CODE = "123456";
 const now = Date.now();
 const ago = (h: number) => new Date(now - h * 3600_000).toISOString();
 
@@ -111,6 +113,7 @@ function seed() {
   return {
     me: "QuietOwl#2048" as string | null,
     people, projects, feedback, connections, messages, rooms, roomMessages, downloadRequests, buyRequests,
+    pendingSignups: [] as Json[],
     seq: 100,
   };
 }
@@ -128,6 +131,7 @@ function db(): State {
         // Older saved sample data predates these lists; keep the user's data and add them.
         saved.downloadRequests ||= [];
         saved.buyRequests ||= [];
+        saved.pendingSignups ||= [];
         return (state = saved);
       }
     } catch {}
@@ -193,6 +197,8 @@ function meJson() {
       email: p.email || "you@example.com",
       subscription_status: p.subscription_status || "inactive",
       onboarded: !!p.onboarded,
+      // Like the real backend: an anonymous session is marked and carries no name.
+      anonymous: p.identity_mode === "anonymous",
     },
   };
 }
@@ -294,16 +300,43 @@ export async function mockApi(path: string, method: string, body?: any): Promise
   function route(): any {
     /* auth */
     if (a === "me" && !b && M === "GET") return meJson();
+    // Same steps as the real backend (backend/API.md → Auth). In sample mode the emailed
+    // code is always SAMPLE_CODE and nothing is sent.
+    if (a === "auth" && b === "signup" && !c) {
+      const email = String(body?.email || "").trim().toLowerCase();
+      if (s.people.some((p) => (p.email || "").toLowerCase() === email)) {
+        throw new MockError(409, "email_exists", "That email already has an account. Log in instead.");
+      }
+      const ticket = id("t");
+      s.pendingSignups = (s.pendingSignups || []).filter((x: Json) => x.email !== email);
+      s.pendingSignups.push({ ticket, name: String(body?.name || "").trim(), email, password: String(body?.password || "") });
+      console.info(`[sample mode] sign-up code for ${email}: ${SAMPLE_CODE}`);
+      return { ticket, email };
+    }
+    if (a === "auth" && b === "signup" && (c === "verify" || c === "resend")) {
+      const pending = (s.pendingSignups || []).find((x: Json) => x.ticket === body?.ticket);
+      if (!pending) throw new MockError(400, "ticket_expired", "That sign-up expired. Start again.");
+      if (c === "resend") return { ok: true };
+      if (String(body?.code || "").trim() !== SAMPLE_CODE) throw new MockError(400, "wrong_code", `Wrong code. In sample mode it's ${SAMPLE_CODE}.`);
+      s.pendingSignups = s.pendingSignups.filter((x: Json) => x !== pending);
+      s.people.push({
+        handle: generateHandle(), email: pending.email, password: pending.password, identity_mode: "named", display_name: pending.name,
+        field: "", headline: "", company: "", bio: "", builder_score: 0, reviewer_score: 0, subscription_status: "inactive", onboarded: true,
+        created_at: new Date().toISOString(),
+      });
+      return { ok: true };
+    }
     if (a === "auth" && b === "login") {
-      s.me = "QuietOwl#2048";
+      const email = String(body?.email || "").trim().toLowerCase();
+      // Accounts made in sample mode check their password; the built-in sample people accept any.
+      const p = email ? s.people.find((x) => (x.email || "").toLowerCase() === email) : undefined;
+      if (!p || (p.password && p.password !== body?.password)) throw new MockError(401, "invalid_credentials", "Wrong email or password.");
+      p.identity_mode = body?.anonymous ? "anonymous" : "named";
+      if (!body?.anonymous && !p.display_name) p.display_name = email.split("@")[0];
+      s.me = p.handle;
       return meJson();
     }
-    if (a === "auth" && b === "signup") {
-      const handle = generateHandle();
-      s.people.push({ handle, email: body?.email, identity_mode: "anonymous", display_name: "", field: "", headline: "", company: "", bio: "", builder_score: 0, reviewer_score: 0, subscription_status: "inactive", onboarded: false, created_at: new Date().toISOString() });
-      s.me = handle;
-      return meJson();
-    }
+    if (a === "auth" && b === "password-reset" && c === "check") return { valid: true };
     if (a === "auth" && b === "logout") {
       s.me = null;
       return { ok: true };

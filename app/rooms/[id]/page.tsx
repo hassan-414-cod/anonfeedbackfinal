@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
-import { ArrowLeft, Loader2, Send } from "lucide-react";
+import { ArrowLeft, Flag, Loader2, Send } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { DEFAULT_ROOMS, toMillis } from "@/lib/helpers";
 import Avatar from "@/components/Avatar";
@@ -83,6 +83,21 @@ export default function RoomPage() {
     }
   };
 
+  const report = async (messageId: string) => {
+    if (!user) {
+      openAuth("login");
+      return;
+    }
+    if (!window.confirm("Report this message to the moderators?")) return;
+    try {
+      await api("/reports", { json: { target_type: "message", target_id: messageId, reason: "Abuse" } });
+      toast("Report submitted. Thanks for keeping this place clean.", "success");
+    } catch (err) {
+      console.error(err);
+      toast(err instanceof Error ? err.message : "Failed to submit report.", "error");
+    }
+  };
+
   if (roomChecked && !room) {
     return (
       <div className="px-4 py-24 text-center">
@@ -122,7 +137,7 @@ export default function RoomPage() {
             messages.map((m) => {
               const mine = !!m.is_mine;
               return (
-                <div key={m.id} className={`flex gap-3 ${mine ? "flex-row-reverse" : ""}`}>
+                <div key={m.id} className={`group flex gap-3 ${mine ? "flex-row-reverse" : ""}`}>
                   <Avatar handle={m.author_handle} size={32} />
                   <div className={`max-w-[80%] ${mine ? "items-end text-right" : ""} flex flex-col`}>
                     <div className="mono text-[10px] text-fog mb-1">
@@ -135,6 +150,15 @@ export default function RoomPage() {
                       {m.text}
                     </div>
                   </div>
+                  {!mine && (
+                    <button
+                      onClick={() => report(m.id)}
+                      aria-label="Report this message"
+                      className="self-center text-fog hover:text-alert p-1 md:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               );
             })
