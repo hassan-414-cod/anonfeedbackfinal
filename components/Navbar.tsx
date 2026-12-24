@@ -3,21 +3,26 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, LayoutDashboard, LogOut, Upload, Menu, X } from "lucide-react";
+import { LogOut, Upload, Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import Avatar from "./Avatar";
 import { displayName } from "@/lib/helpers";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 
-/**
- * Only the live modules are linked (see lib/features.ts): account, upload, Explore and the
- * My projects dashboard. Network, Messages, Rooms, Profile etc. come back here when they're
- * switched on again; the full navbar is on the `ex-master-ui` branch.
- */
 const LINKS = [
-  { href: "/feed", label: "Explore", icon: Compass },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/feed", label: "Explore" },
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/network", label: "Network" },
+  { href: "/messages", label: "Messages" },
+  { href: "/rooms", label: "Rooms" },
+  { href: "/about", label: "How it works" },
+];
+
+/** Only in the small-screen menu; on desktop these are in the footer. */
+const MORE_LINKS = [
+  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/billing", label: "Plans" },
 ];
 
 export default function Navbar() {
@@ -28,23 +33,25 @@ export default function Navbar() {
   useEffect(() => setOpen(false), [pathname]);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const isStaff = !!user?.role && user.role !== "user";
+  const isAnonymous = userProfile?.anonymous ?? userProfile?.identity_mode !== "named";
 
   return (
     <header className="sticky top-0 z-50 bg-ink/80 backdrop-blur-xl border-b border-line">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6 min-w-0">
           <Logo />
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main">
+          <nav className="hidden xl:flex items-center gap-1" aria-label="Main">
             {LINKS.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 aria-current={isActive(l.href) ? "page" : undefined}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                className={`px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                   isActive(l.href) ? "text-acid bg-acid/10" : "text-fog hover:text-paper hover:bg-panel-2"
                 }`}
               >
-                <l.icon className="w-4 h-4" /> {l.label}
+                {l.label}
               </Link>
             ))}
           </nav>
@@ -52,21 +59,28 @@ export default function Navbar() {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
-          <Link href="/projects?tab=new" className="btn btn-acid hidden sm:inline-flex">
+          <Link href="/projects?tab=new" className="btn btn-acid max-sm:!hidden">
             <Upload className="w-4 h-4" /> Upload project
           </Link>
 
           {user ? (
             <>
-              <div className="flex items-center gap-2 px-2 py-1" aria-label="Signed in">
+              {isStaff && (
+                <Link href="/admin" className="btn btn-ghost max-sm:!hidden">Admin</Link>
+              )}
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-panel-2"
+                aria-label="Your profile"
+              >
                 <Avatar handle={userProfile?.anonymous_handle} size={32} />
                 <div className="hidden md:block leading-tight max-w-36">
                   <div className="mono text-[9px] uppercase tracking-widest text-fog">
-                    {userProfile?.identity_mode === "named" ? "Signed in" : "Anonymous"}
+                    {isAnonymous ? "Anonymous" : "Profile"}
                   </div>
                   <div className="text-sm font-bold truncate">{displayName(userProfile) || "…"}</div>
                 </div>
-              </div>
+              </Link>
               <button
                 onClick={logout}
                 aria-label="Log out"
@@ -78,7 +92,7 @@ export default function Navbar() {
           ) : (
             !loading && (
               <>
-                <button onClick={() => openAuth("login")} className="hidden sm:inline-flex btn btn-ghost">
+                <button onClick={() => openAuth("login")} className="btn btn-ghost max-sm:!hidden">
                   Log in
                 </button>
                 <button onClick={() => openAuth("signup")} className="btn bg-ghost text-white hover:brightness-110">
@@ -89,7 +103,7 @@ export default function Navbar() {
           )}
 
           <button
-            className="md:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
+            className="xl:hidden p-2 rounded-lg text-paper hover:bg-panel-2"
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
@@ -100,9 +114,9 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="md:hidden border-t border-line bg-ink fade-up">
+        <div className="xl:hidden border-t border-line bg-ink fade-up max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <nav className="max-w-7xl mx-auto px-4 py-3 flex flex-col" aria-label="Mobile">
-            {LINKS.map((l) => (
+            {[...LINKS, ...MORE_LINKS].map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -115,9 +129,15 @@ export default function Navbar() {
               + Upload project
             </Link>
             {user ? (
-              <button onClick={logout} className="px-3 py-3 rounded-lg font-semibold text-left text-alert">
-                Log out
-              </button>
+              <>
+                {isStaff && (
+                  <Link href="/admin" className="px-3 py-3 rounded-lg font-semibold">Admin</Link>
+                )}
+                <Link href="/profile" className="px-3 py-3 rounded-lg font-semibold">Profile</Link>
+                <button onClick={logout} className="px-3 py-3 rounded-lg font-semibold text-left text-alert">
+                  Log out
+                </button>
+              </>
             ) : (
               <button onClick={() => openAuth("login")} className="px-3 py-3 rounded-lg font-semibold text-left">
                 Log in

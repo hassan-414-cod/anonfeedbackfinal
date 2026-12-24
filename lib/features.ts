@@ -1,44 +1,19 @@
 /**
- * Which parts of the app are switched on.
+ * Which parts of the app are switched off. Right now nothing is: the whole site is live.
  *
- * Live now: the account module (sign up, log in, profile setup), uploading a project,
- * Explore (everyone's projects + project pages) and the My projects dashboard. Everything
- * else (public profiles, Network, Messages, Rooms, Leaderboard, Billing, Admin, About) is
- * still in the code but hidden: middleware.ts sends those URLs back to the home page, and
- * the navbar/footer don't link to them.
- *
- * To bring a module back, add its paths here and its links in components/Navbar.tsx.
- * The full UI as it was before this switch is kept on the `ex-master-ui` branch.
+ * To hide a module, add its path here (e.g. "/rooms" also hides "/rooms/123").
+ * middleware.ts then sends those URLs to the home page. Remember to take its link out of
+ * components/Navbar.tsx and components/Footer.tsx too.
  */
+const HIDDEN_PATHS: string[] = [];
 
-/** Pages anyone can open. A path also matches its sub-paths ("/project" matches "/project/123"). */
-const ENABLED_PATHS = [
-  "/", // home
-  // account module (signup, create profile, login)
-  "/signup",
-  "/login",
-  "/reset-password",
-  "/onboarding",
-  // upload project module
-  "/upload",
-  "/projects",
-  // explore (everyone's projects) + project pages
-  "/feed",
-  "/project",
-  // my projects dashboard
-  "/dashboard",
-];
+export function isEnabledPath(pathname: string): boolean {
+  return !HIDDEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+}
 
 /** Modules other parts of the UI link to; links are hidden while the module is off. */
 export const MODULES = {
-  profiles: isEnabledPath("/u/x"),
+  profiles: isEnabledPath("/u"),
   network: isEnabledPath("/network"),
   messages: isEnabledPath("/messages"),
 };
-
-export function isEnabledPath(pathname: string): boolean {
-  return ENABLED_PATHS.some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(p + "/")));
-}
-
-/** Where to send people after they finish signing up / logging in / uploading. */
-export const AFTER_AUTH_PATH = "/projects?tab=new";

@@ -41,7 +41,7 @@ export function PersonLink({
       </div>
     </>
   );
-  // Public profiles are switched off for now (lib/features.ts): show the name without a link.
+  // If public profiles are switched off (lib/features.ts), show the name without a link.
   if (!MODULES.profiles) return <div className={`flex items-center gap-2.5 min-w-0 ${className}`}>{body}</div>;
   return (
     <Link href={profileHref(handle)} className={`flex items-center gap-2.5 min-w-0 group ${className}`}>
@@ -65,7 +65,7 @@ export function ConnectButton({
   const { user, openAuth, toast } = useAuth();
   const [status, setStatus] = useState<ConnectionStatus>(initial);
   const [busy, setBusy] = useState(false);
-  if (status === "self" || !MODULES.network) return null; // Network is off for now (lib/features.ts)
+  if (status === "self" || !MODULES.network) return null; // switched off in lib/features.ts
 
   const set = (s: ConnectionStatus) => {
     setStatus(s);
@@ -151,7 +151,7 @@ export function MessageButton({
 }) {
   const { user, openAuth } = useAuth();
   const router = useRouter();
-  if (!MODULES.messages) return null; // Messages are off for now (lib/features.ts)
+  if (!MODULES.messages) return null; // switched off in lib/features.ts
   return (
     <button
       onClick={() => {
