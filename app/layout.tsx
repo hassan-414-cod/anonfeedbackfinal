@@ -1,17 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Footer from "@/components/layout/Footer";
+import Navbar from "@/components/layout/Navbar";
+import SiteChrome from "@/components/layout/SiteChrome";
+import Toaster from "@/components/layout/Toaster";
+import { ActivityProvider } from "@/features/activity/activity-context";
+import AuthModal from "@/features/auth/AuthModal";
 import { AuthProvider } from "@/lib/auth-context";
+import { ConfirmProvider } from "@/lib/confirm-context";
 import { readSession } from "@/lib/server-session";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import AuthModal from "@/components/AuthModal";
-import Toaster from "@/components/Toaster";
-import SiteChrome from "@/components/SiteChrome";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { ToastProvider } from "@/lib/toast-context";
 
 export const metadata: Metadata = {
-  title: "Anon-Feedback: real feedback from real people",
-  description:
-    "Share projects from any field, get honest feedback from real people instead of AI, connect, chat and sell your work. Use your name or stay anonymous.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  openGraph: { type: "website", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION },
+  twitter: { card: "summary" },
 };
 
 export const viewport: Viewport = {
@@ -30,22 +36,26 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body
-        className="font-sans antialiased min-h-screen flex flex-col"
-        suppressHydrationWarning
-      >
-        <AuthProvider initial={session}>
-          <Navbar />
-          <main className="flex-grow flex flex-col items-center w-full">
-            <div className="w-full max-w-7xl flex-grow flex flex-col">
-              {children}
-            </div>
-          </main>
-          <Footer />
-          <AuthModal />
+      <body className="font-sans antialiased min-h-screen flex flex-col" suppressHydrationWarning>
+        <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] btn btn-acid">
+          Skip to content
+        </a>
+        <ToastProvider>
+          <AuthProvider initial={session}>
+            <ConfirmProvider>
+              <ActivityProvider>
+                <Navbar />
+                <main id="content" tabIndex={-1} className="flex-grow flex flex-col items-center w-full outline-none">
+                  <div className="w-full max-w-7xl flex-grow flex flex-col">{children}</div>
+                </main>
+                <Footer />
+                <AuthModal />
+                <SiteChrome />
+              </ActivityProvider>
+            </ConfirmProvider>
+          </AuthProvider>
           <Toaster />
-          <SiteChrome />
-        </AuthProvider>
+        </ToastProvider>
       </body>
     </html>
   );

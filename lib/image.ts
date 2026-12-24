@@ -2,8 +2,15 @@
 
 export const MAX_COVER_MB = 5;
 
+/** Checks a picture someone chose for a cover and makes it small enough to upload. */
+export async function prepareCover(file: File): Promise<Blob> {
+  if (!file.type.startsWith("image/")) throw new Error("The cover has to be an image (JPG, PNG, WEBP).");
+  if (file.size > MAX_COVER_MB * 1024 * 1024) throw new Error(`The cover image must be under ${MAX_COVER_MB}MB.`);
+  return resizeToJpeg(file);
+}
+
 /** Shrinks an image to at most `maxWidth` px wide and re-encodes it as JPEG. */
-export async function resizeToJpeg(file: File, maxWidth = 1200, quality = 0.82): Promise<Blob> {
+async function resizeToJpeg(file: File, maxWidth = 1200, quality = 0.82): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
