@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Camera, Download, Eye, EyeOff, Heart, Inbox, Loader2, Lock, MessageSquare, Tag, Trash2, X } from "lucide-react";
+import { Camera, Download, Eye, EyeOff, Heart, Inbox, Loader2, Lock, MessageSquare, Pencil, Tag, Trash2, X } from "lucide-react";
 import { api, upload } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { CURRENCIES, DOWNLOAD_OPTIONS, categoryTone, formatPrice, timeAgo } from "@/lib/helpers";
+import { CATEGORIES, CURRENCIES, DOWNLOAD_OPTIONS, categoryTone, formatPrice, timeAgo } from "@/lib/helpers";
 import { MAX_COVER_MB, resizeToJpeg } from "@/lib/image";
 import { ProjectCover } from "./ProjectCard";
 
@@ -21,6 +21,7 @@ export default function OwnerProjectRow({ project, onChange, onDelete }: { proje
   const [price, setPrice] = useState<string>(project.price != null ? String(project.price) : "");
   const [currency, setCurrency] = useState<string>(project.currency || "USD");
   const [coverBusy, setCoverBusy] = useState(false);
+  const [draft, setDraft] = useState<{ title: string; description: string; category: string } | null>(null); // open while editing
 
   const isPrivate = project.visibility === "private";
   const hasFile = !!(project.file_name || project.file_url);
@@ -150,6 +151,15 @@ export default function OwnerProjectRow({ project, onChange, onDelete }: { proje
           </span>
           <div className="flex items-center gap-2">
             <span className="mono text-[10px] text-fog">{timeAgo(project.created_at)}</span>
+            <button
+              onClick={() => setDraft(draft ? null : { title: project.title || "", description: project.description || "", category: project.category || "Other" })}
+              aria-label={`Edit ${project.title}`}
+              aria-expanded={!!draft}
+              className="text-fog hover:text-acid p-1"
+              title="Edit title, description and field"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
             <button onClick={remove} aria-label={`Delete ${project.title}`} className="text-fog hover:text-alert p-1" title="Delete project">
               <Trash2 className="w-4 h-4" />
             </button>
@@ -159,6 +169,36 @@ export default function OwnerProjectRow({ project, onChange, onDelete }: { proje
           <h3 className="text-lg font-bold leading-snug line-clamp-1 group-hover:text-acid transition-colors">{project.title}</h3>
         </Link>
         {project.description && <p className="text-sm text-fog line-clamp-2 mt-1">{project.description}</p>}
+
+        {draft && (
+          <form
+            className="mt-3 space-y-3 p-3 rounded-xl border border-dashed border-line bg-ink/50"
+            onSubmit={(e) => {
+              e.preventDefault();
+              patch({ title: draft.title.trim(), description: draft.description.trim(), category: draft.category }, "Project updated.");
+              setDraft(null);
+            }}
+          >
+            <div>
+              <label className="label" htmlFor={`title-${project.id}`}>Title</label>
+              <input id={`title-${project.id}`} required pattern=".*\S.*" title="Give it a title" maxLength={80} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="field" />
+            </div>
+            <div>
+              <label className="label" htmlFor={`desc-${project.id}`}>Description</label>
+              <textarea id={`desc-${project.id}`} rows={3} maxLength={2000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className="field" />
+            </div>
+            <div>
+              <label className="label" htmlFor={`field-${project.id}`}>Field</label>
+              <select id={`field-${project.id}`} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} className="field">
+                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button type="button" onClick={() => setDraft(null)} className="btn btn-ghost">Cancel</button>
+              <button className="btn btn-acid">Save</button>
+            </div>
+          </form>
+        )}
 
         {/* how it's doing */}
         <dl className="mt-4 grid grid-cols-3 gap-px rounded-xl overflow-hidden border border-line bg-line text-center">

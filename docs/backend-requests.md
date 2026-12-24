@@ -103,7 +103,7 @@ Existing rows with old categories can stay; the UI still renders them.
 
 **`POST /projects`** (multipart): accept new form fields `visibility`, `for_sale` (`"true"`/`"false"`), `price`, `currency`.
 
-**`PATCH /projects/:id`**: also accept `visibility`, `for_sale`, `price`, `currency`.
+**`PATCH /projects/:id`**: also accept `visibility`, `for_sale`, `price`, `currency`, and `title` (1–80 chars), `description` (up to 2000), `category` for the Edit form on the dashboard.
 
 **`GET /projects`**: exclude `visibility = private`; support `?for_sale=1` and `?category=`.
 `/stats` should count public projects only. **`GET /projects/:id`**: 404 for private projects unless owner or staff.
